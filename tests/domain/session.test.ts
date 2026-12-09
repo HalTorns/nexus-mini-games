@@ -208,4 +208,39 @@ describe("Session", () => {
     config.name = "Modifié";
     expect(s.config.name).toBe("Test");
   });
+
+  it("autorité : la session reste à l'arbitre, même lancée par un second MJ", () => {
+    const t = step(
+      null,
+      { kind: "launch", config: signal() },
+      { ...GM(), userId: "gm2", authorityUserId: "gm" }
+    );
+    expect(t.session!.authorityUserId).toBe("gm");
+  });
+
+  it("une intention visant une autre session est refusée", () => {
+    const s = launched();
+    expect(step(s, { kind: "join", sessionId: "autre" }, P1()).ok).toBe(false);
+    expect(step(s, { kind: "gm", command: "close", sessionId: "autre" }, GM()).ok).toBe(false);
+    expect(step(s, { kind: "join", sessionId: s.id }, P1()).ok).toBe(true);
+  });
+
+  it("échéance passée : la pause applique l'échec au lieu de figer à zéro", () => {
+    const s = joined(signal({ timer: { enabled: true, durationSec: 5 } }));
+    const t = step(s, { kind: "gm", command: "pause" }, GM(6000));
+    expect(t.ok).toBe(false);
+    expect(t.session!.status).not.toBe("paused");
+  });
+
+  it("clore ou relancer une partie en cours publie une annulation", () => {
+    const s = joined();
+    const closed = step(s, { kind: "gm", command: "close" }, GM());
+    expect(closed.session).toBeNull();
+    expect(closed.ended?.result?.status).toBe("cancelled");
+    const relaunched = step(s, { kind: "gm", command: "relaunch" }, GM());
+    expect(relaunched.ended?.id).toBe(s.id);
+    expect(relaunched.ended?.status).toBe("cancelled");
+    const final = step(s, { kind: "gm", command: "force-success" }, GM()).session!;
+    expect(step(final, { kind: "gm", command: "close" }, GM()).ended).toBeUndefined();
+  });
 });

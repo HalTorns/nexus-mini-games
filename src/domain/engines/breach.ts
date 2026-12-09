@@ -129,13 +129,16 @@ export function generateBreach(config: BreachConfig, rng: RandomSource): BreachS
   if (errors.length) throw new GenerationError(errors.join(" "));
   const { rows, cols, sequenceLength: len, bufferSize } = config;
   const count = 1 + config.optionalObjectiveCount;
+  // Témoin de la taille du buffer, puis repli sur le plus court qui loge tous les objectifs (§7.4).
+  const shortest = Math.min(bufferSize, len + count - 1);
   for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
-    const path = witnessPath(rng, rows, cols, bufferSize);
+    const length = attempt < MAX_TRIES / 2 ? bufferSize : shortest;
+    const path = witnessPath(rng, rows, cols, length);
     if (!path) continue;
     const buffer = path.map(() => pick(rng, CODES));
     const starts = shuffle(
       rng,
-      Array.from({ length: bufferSize - len + 1 }, (_, i) => i)
+      Array.from({ length: length - len + 1 }, (_, i) => i)
     ).slice(0, count);
     const sequences = starts.map((s) => buffer.slice(s, s + len));
     const keys = new Set(sequences.map((s) => s.join(" ")));

@@ -43,6 +43,7 @@ export class SignalView implements GameView<SignalState> {
   #threshold!: HTMLElement;
   #inputs = new Map<keyof Wave, { input: HTMLInputElement; value: HTMLElement }>();
   #local: Wave | null = null;
+  #dirty: Partial<Wave> = {};
   #dragging = false;
   #lastSent = 0;
   #pending: ReturnType<typeof setTimeout> | null = null;
@@ -136,6 +137,7 @@ export class SignalView implements GameView<SignalState> {
   #onInput(key: keyof Wave, final: boolean): void {
     const wave = this.#readInputs();
     this.#local = wave;
+    this.#dirty[key] = wave[key];
     this.#inputs.get(key)!.value.textContent = LABELS[key].format(wave[key]);
     this.#player.setAttribute("d", wavePath(wave));
     if (final) this.#dragging = false;
@@ -157,9 +159,11 @@ export class SignalView implements GameView<SignalState> {
   }
 
   #send(): void {
-    if (!this.#local) return;
+    if (!Object.keys(this.#dirty).length) return;
     this.#lastSent = Date.now();
-    void this.api.act({ type: "set-wave", wave: this.#local });
+    const wave = this.#dirty;
+    this.#dirty = {};
+    void this.api.act({ type: "set-wave", wave });
   }
 
   update(state: SignalState, interactive: boolean): void {
@@ -168,6 +172,7 @@ export class SignalView implements GameView<SignalState> {
       // Nouvelle cible (nouvelle tentative) : on repart de l'état de l'autorité.
       this.#targetKey = key;
       this.#local = null;
+      this.#dirty = {};
       this.#dragging = false;
       this.#target.setAttribute("d", wavePath(state.target));
     }

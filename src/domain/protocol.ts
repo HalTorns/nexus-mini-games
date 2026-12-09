@@ -28,16 +28,23 @@ export function parseIntent(raw: unknown): Intent {
     case "launch":
       return { kind: "launch", config: parseConfig(raw.config) };
     case "join":
-      return { kind: "join" };
+      return { kind: "join", ...sessionRef(raw.sessionId) };
     case "action":
       if (!isId(raw.attemptId)) throw new ValidationError("tentative");
       return { kind: "action", attemptId: raw.attemptId, action: raw.action };
     case "gm":
       if (!GM_COMMANDS.includes(raw.command as GmCommand)) throw new ValidationError("commande");
-      return { kind: "gm", command: raw.command as GmCommand };
+      return { kind: "gm", command: raw.command as GmCommand, ...sessionRef(raw.sessionId) };
     default:
       throw new ValidationError("intention");
   }
+}
+
+/** Session visée (facultative) : une intention retardée ne s'applique pas à la session suivante. */
+function sessionRef(v: unknown): { sessionId?: string } {
+  if (v === undefined) return {};
+  if (!isId(v)) throw new ValidationError("session");
+  return { sessionId: v };
 }
 
 /** Contrôle de forme d'un message reçu par le socket. Renvoie null si invalide. */

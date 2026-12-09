@@ -23,7 +23,8 @@ import {
   generateSignal,
   validateSignalConfig,
   type SignalAction,
-  type SignalState
+  type SignalState,
+  type Wave
 } from "./signal";
 
 export interface BoardByType {
@@ -71,9 +72,14 @@ export const ENGINES: {
     generate: generateSignal,
     parseAction(raw) {
       if (!isRecord(raw) || raw.type !== "set-wave" || !isRecord(raw.wave)) return null;
-      const { frequency, amplitude, phase } = raw.wave;
-      if (!int(frequency) || !int(amplitude) || !int(phase)) return null;
-      return { type: "set-wave", wave: { frequency, amplitude, phase } };
+      const wave: Partial<Wave> = {};
+      for (const key of ["frequency", "amplitude", "phase"] as const) {
+        const v = raw.wave[key];
+        if (v === undefined) continue;
+        if (!int(v)) return null;
+        wave[key] = v;
+      }
+      return Object.keys(wave).length ? { type: "set-wave", wave } : null;
     },
     applyAction: applySignalAction,
     optionalObjectives: () => []

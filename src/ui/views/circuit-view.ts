@@ -153,7 +153,7 @@ export class CircuitView implements GameView<CircuitState> {
 
   update(state: CircuitState, interactive: boolean): void {
     // Nouveau défi (nouvelle tentative) : reconstruction ; sinon mise à jour en place.
-    const key = `${state.rows}x${state.cols}:${state.terminals.map((t) => `${t.row},${t.col},${t.outwardPort}`).join(";")}:${state.tiles.map((t) => t.portsMask).join("")}`;
+    const key = `${state.rows}x${state.cols}:${state.terminals.map((t) => `${t.row},${t.col},${t.outwardPort}`).join(";")}:${state.tiles.map((t) => `${t.portsMask}${t.locked ? "L" : ""}`).join(",")}`;
     if (key !== this.#key || this.#tiles.length !== state.tiles.length) {
       this.#key = key;
       this.#build(state);

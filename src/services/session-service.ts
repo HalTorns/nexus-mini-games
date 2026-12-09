@@ -141,26 +141,38 @@ export class SessionService {
     if (typeof senderId !== "string" || !game.users?.get(senderId)) return;
     const message = parseMessage(args[0]);
     if (!message) return;
+    // Seul un MJ peut publier un état ou une clôture : un joueur ne peut pas se poser en arbitre.
+    const fromGM = game.users.get(senderId)?.isGM === true;
     switch (message.type) {
       case "reply":
         this.#pending.get(message.messageId)?.({ ok: message.ok, error: message.error });
         return;
       case "snapshot":
+        if (!fromGM) return;
         return this.#acceptSnapshot(message.session, senderId);
       case "closed":
         if (
+          fromGM &&
           this.#mirror.session?.id === message.sessionId &&
           senderId === this.#mirror.session.authorityUserId
         )
           this.#setMirror({ session: null, lost: false });
         return;
       case "sync":
+        if (this.#limited(senderId)) return;
         if (this.#owned) this.#emit({ type: "snapshot", session: this.#owned }, [senderId]);
         else if (game.users?.activeGM?.isSelf)
           this.#emit({ type: "snapshot", session: null }, [senderId]);
         return;
       case "intent":
         if (!this.#isAuthority()) return;
+        if (this.#limited(senderId)) {
+          this.#emit(
+            { type: "reply", messageId: message.messageId, ok: false, error: "Trop de requêtes." },
+            [senderId]
+          );
+          return;
+        }
         void this.#enqueue(message.intent, senderId, message.messageId).then((reply) =>
           this.#emit({ type: "reply", messageId: message.messageId, ...reply }, [senderId])
         );
@@ -219,7 +231,14 @@ export class SessionService {
   }
 
   #context(userId: string, isGM: boolean): SessionContext {
-    return { userId, isGM, now: serverNow(), rng: cryptoRandom, newId };
+    return {
+      userId,
+      isGM,
+      authorityUserId: game.user!.id,
+      now: serverNow(),
+      rng: cryptoRandom,
+      newId
+    };
   }
 
   async #handle(raw: Intent, senderId: string, messageId: string): Promise<Reply> {
@@ -229,7 +248,6 @@ export class SessionService {
     if (this.#seen.includes(key)) return { ok: false, error: "Requête déjà traitée." };
     this.#seen.push(key);
     if (this.#seen.length > DEDUP_MAX) this.#seen.shift();
-    if (this.#limited(senderId)) return { ok: false, error: "Trop de requêtes." };
     let intent: Intent;
     try {
       intent = parseIntent(raw);
@@ -266,10 +284,11 @@ export class SessionService {
       if (before) this.#emit({ type: "closed", sessionId: before.id });
       this.#setMirror({ session: null, lost: false });
     }
-    if (after && transition.events.includes("final") && !this.#posted.has(after.id)) {
-      this.#posted.add(after.id);
+    const final = transition.ended ?? (transition.events.includes("final") ? after : null);
+    if (final && !this.#posted.has(final.id)) {
+      this.#posted.add(final.id);
       try {
-        await postResult(after);
+        await postResult(final);
       } catch (error) {
         console.error(`${MODULE_ID} | message de résultat`, error);
       }
@@ -290,10 +309,10 @@ export class SessionService {
   onUserConnected(userId: string, connected: boolean): void {
     if (connected) return;
     if (this.#owned) {
-      const owned = this.#owned;
+      const sessionId = this.#owned.id;
       void (this.#queue = this.#queue.then(async () => {
-        if (this.#owned !== owned) return;
-        const transition = disconnect(owned, userId);
+        if (this.#owned?.id !== sessionId) return;
+        const transition = disconnect(this.#owned, userId);
         if (transition) await this.#commit(transition);
       }));
     }

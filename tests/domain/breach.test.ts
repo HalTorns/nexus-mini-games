@@ -150,6 +150,11 @@ describe("Data Breach", () => {
         { rows: 10, cols: 10, sequenceLength: 8, bufferSize: 15, optionalObjectiveCount: 3 },
         seeded(seed)
       );
+      // Buffer 9 sur 3×3 : le témoin se replie sur un chemin court (revue 0.1).
+      generateBreach(
+        { rows: 3, cols: 3, sequenceLength: 2, bufferSize: 9, optionalObjectiveCount: 0 },
+        seeded(seed)
+      );
     }
   });
 });

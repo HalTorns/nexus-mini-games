@@ -231,9 +231,16 @@ export class EditorApp extends DomApplication {
       // Une modification manuelle indique « Personnalisé ».
       d.difficulty = matchPreset(d.type, d.params) ?? "custom";
       this.#setSelect("difficulty", d.difficulty);
-    } else if (name === "durationSec" && d.timer.enabled)
+    } else if (name === "durationSec" && d.timer.enabled) {
       d.timer = { enabled: true, durationSec: Number(value) };
-    else if (name === "maxAttempts") d.maxAttempts = Number(value);
+      if (
+        d.difficulty !== "custom" &&
+        d.timer.durationSec !== presetDuration(d.type, d.difficulty)
+      ) {
+        d.difficulty = "custom";
+        this.#setSelect("difficulty", d.difficulty);
+      }
+    } else if (name === "maxAttempts") d.maxAttempts = Number(value);
     this.#refreshState();
   }
 

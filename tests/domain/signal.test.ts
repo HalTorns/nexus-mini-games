@@ -69,6 +69,17 @@ describe("Signal Sync", () => {
     ).toBe(true);
   });
 
+  it("réglage partiel : seuls les paramètres envoyés changent", () => {
+    const state = {
+      target: { frequency: 30, amplitude: 40, phase: 90 },
+      player: { frequency: 10, amplitude: 10, phase: 0 },
+      requiredAccuracyPct: 95,
+      accuracy: 0
+    };
+    const next = applySignalAction(state, { type: "set-wave", wave: { amplitude: 40 } });
+    expect(next.state.player).toEqual({ frequency: 10, amplitude: 40, phase: 0 });
+  });
+
   for (const difficulty of ["easy", "normal", "hard", "extreme"] as const) {
     it(`préréglage ${difficulty} : cible atteignable à 100 %, départ non réussi`, () => {
       const config = PRESETS["signal-sync"][difficulty].params;

@@ -77,13 +77,15 @@ export const GM_COMMANDS: readonly GmCommand[] = [
 
 export type Intent =
   | { kind: "launch"; config: GameConfig }
-  | { kind: "join" }
+  | { kind: "join"; sessionId?: string }
   | { kind: "action"; attemptId: string; action: unknown }
-  | { kind: "gm"; command: GmCommand };
+  | { kind: "gm"; command: GmCommand; sessionId?: string };
 
 export interface SessionContext {
   userId: string;
   isGM: boolean;
+  /** Client qui arbitre (détient la session) ; par défaut l'émetteur. */
+  authorityUserId?: string;
   now: number;
   rng: RandomSource;
   newId: () => string;
@@ -96,6 +98,8 @@ export interface Transition {
   session: Session | null;
   error?: string;
   events: SessionEvent[];
+  /** Session sortante annulée par une clôture ou une relance : son résultat est publié. */
+  ended?: Session;
 }
 
 const fail = (session: Session | null, error: string): Transition => ({
@@ -132,7 +136,7 @@ export function createSession(
   return {
     id: ctx.newId(),
     preview: options.preview === true,
-    authorityUserId: ctx.userId,
+    authorityUserId: ctx.authorityUserId ?? ctx.userId,
     participantUserId: null,
     revision: options.revision ?? 1,
     attempt: 0,
@@ -209,6 +213,12 @@ export function applyIntent(
   intent: Intent,
   ctx: SessionContext
 ): Transition {
+  if (
+    (intent.kind === "join" || intent.kind === "gm") &&
+    intent.sessionId !== undefined &&
+    intent.sessionId !== session?.id
+  )
+    return fail(session, "Session périmée.");
   switch (intent.kind) {
     case "launch": {
       if (!ctx.isGM) return fail(session, "Réservé au MJ.");
@@ -260,6 +270,13 @@ function gmCommand(session: Session | null, command: GmCommand, ctx: SessionCont
   const s = session;
   const terminal = isTerminal(s.status);
   const step = LIMITS.timeStepSec * 1000;
+  // L'échéance passée l'emporte sur une commande qui modifierait la tentative.
+  if (
+    (command === "pause" || command === "add-time" || command === "remove-time") &&
+    s.status === "running" &&
+    expired(s, ctx.now)
+  )
+    return { ...attemptFailed(s, "timeout", ctx), ok: false, error: "Temps écoulé." };
   switch (command) {
     case "pause": {
       if (s.status !== "running") return fail(s, "Rien à mettre en pause.");
@@ -309,12 +326,20 @@ function gmCommand(session: Session | null, command: GmCommand, ctx: SessionCont
     case "relaunch":
       try {
         // Nouvelle session (nouvel identifiant) : l'ancienne ne reçoit plus d'action.
-        return done(createSession(s.config, ctx, { preview: s.preview, revision: s.revision + 1 }));
+        const next = createSession(s.config, ctx, { preview: s.preview, revision: s.revision + 1 });
+        return {
+          ...done(next),
+          ended: terminal ? undefined : finish(s, "cancelled", "gm").session!
+        };
       } catch (error) {
         return fail(s, error instanceof Error ? error.message : "Relance impossible.");
       }
     case "close":
-      return done(null, ["closed"]);
+      // Clore une partie non terminée équivaut à annuler puis fermer (§3.3).
+      return {
+        ...done(null, ["closed"]),
+        ended: terminal ? undefined : finish(s, "cancelled", "gm").session!
+      };
   }
 }
 

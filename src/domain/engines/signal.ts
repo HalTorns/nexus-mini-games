@@ -23,7 +23,8 @@ export interface SignalState {
   accuracy: number;
 }
 
-export type SignalAction = { type: "set-wave"; wave: Wave };
+/** Seuls les paramètres modifiés sont envoyés : un écho en retard n'écrase pas un autre réglage. */
+export type SignalAction = { type: "set-wave"; wave: Partial<Wave> };
 
 export const WAVE_RANGES = {
   frequency: { min: 10, max: 50, step: 1 },
@@ -99,13 +100,10 @@ export function applySignalAction(
   state: SignalState,
   action: SignalAction
 ): EngineStep<SignalState> {
-  if (action.type !== "set-wave" || !isValidWave(action.wave))
+  const merged = { ...state.player, ...action.wave };
+  if (action.type !== "set-wave" || !isValidWave(merged))
     return { state, outcome: "ongoing", rejected: true };
-  const player = {
-    frequency: action.wave.frequency,
-    amplitude: action.wave.amplitude,
-    phase: action.wave.phase
-  };
+  const player = { frequency: merged.frequency, amplitude: merged.amplitude, phase: merged.phase };
   const next = { ...state, player, accuracy: accuracy(player, state.target) };
   return { state: next, outcome: signalSuccess(next) ? "success" : "ongoing" };
 }
