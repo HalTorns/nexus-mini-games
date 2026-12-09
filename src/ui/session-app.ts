@@ -53,7 +53,7 @@ export class SessionApp extends DomApplication {
   static override DEFAULT_OPTIONS = {
     classes: ["nexus-mini-games", "nmg-session"],
     window: { title: "Mini-jeu", icon: "fa-solid fa-terminal", resizable: true },
-    position: { width: 760, height: 640 }
+    position: { width: 760, height: 720 }
   };
 
   #allowClose = false;
