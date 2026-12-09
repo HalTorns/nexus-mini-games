@@ -7,7 +7,7 @@ import { SessionService, type Mirror } from "./services/session-service";
 import { EditorApp } from "./ui/editor-app";
 import { localizeChat } from "./foundry/chat";
 import { autoOpenMode, registerModuleSettings, terminalLabel } from "./foundry/settings";
-import { registerLanguageSetting, t } from "./i18n";
+import { initLanguage, registerLanguageSetting, t } from "./i18n";
 import { registerFabSettings } from "./ui/fab-settings";
 import {
   mountFloatingButton,
@@ -124,7 +124,7 @@ function onMirror(mirror: Mirror, previous: Mirror): void {
     }
     // Ouverture automatique chez tous (aucune contrainte de scène), ou invitation (réglage M2).
     if (!sessionApp?.rendered) {
-      if (isGM() || autoOpenMode() === "open" || isTerminal(s.status)) openSession();
+      if (isGM() || autoOpenMode() === "open") openSession();
       else showInvite(s.id, `${terminalLabel(s.config)} · ${s.config.name}`, openSession);
     } else {
       sessionApp.refresh();
@@ -146,6 +146,8 @@ class LibraryMenu extends foundry.applications.api.ApplicationV2 {
     return Promise.resolve(this);
   }
 }
+
+Hooks.once("i18nInit", initLanguage);
 
 Hooks.once("init", () => {
   registerLanguageSetting();

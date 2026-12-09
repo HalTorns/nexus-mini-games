@@ -16,7 +16,7 @@ import {
   type Transition
 } from "../domain";
 import { postResult } from "../foundry/chat";
-import { N_, t } from "../i18n";
+import { N_, t, tr } from "../i18n";
 
 const CHANNEL = `module.${MODULE_ID}`;
 const TIMEOUT_MS = 8_000;
@@ -125,7 +125,7 @@ export class SessionService {
   /** Commande d'intention sans attente de réponse visible (actions de jeu fréquentes). */
   async run(intent: Intent): Promise<boolean> {
     const reply = await this.send(intent);
-    if (!reply.ok && reply.error) ui.notifications?.warn(`${t("Mini-jeux")} : ${t(reply.error)}`);
+    if (!reply.ok && reply.error) ui.notifications?.warn(`${t("Mini-jeux")} : ${tr(reply.error)}`);
     return reply.ok;
   }
 

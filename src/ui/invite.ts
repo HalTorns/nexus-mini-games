@@ -2,14 +2,16 @@ import { t } from "../i18n";
 
 let toast: HTMLElement | null = null;
 let shownFor: string | null = null;
+/** Invitation fermée par le joueur : ne plus la remontrer pour cette session. */
+let dismissed: string | null = null;
 
 /** M2 « Notification avec un bouton » : encart discret, la fenêtre s'ouvre au clic. */
 export function showInvite(sessionId: string, title: string, open: () => void) {
-  if (shownFor === sessionId && toast?.isConnected) return;
+  if (dismissed === sessionId || (shownFor === sessionId && toast?.isConnected)) return;
   hideInvite();
   shownFor = sessionId;
   const box = document.createElement("div");
-  box.className = "nexus-mini-games nmg-invite";
+  box.className = "nexus-mini-games nmg-toast";
   box.setAttribute("role", "status");
   const text = document.createElement("span");
   text.textContent = t("Le MJ lance un mini-jeu : {name}", { name: title });
@@ -22,10 +24,13 @@ export function showInvite(sessionId: string, title: string, open: () => void) {
   });
   const close = document.createElement("button");
   close.type = "button";
-  close.className = "nmg-invite__close";
+  close.className = "nmg-toast__close";
   close.setAttribute("aria-label", t("Fermer"));
   close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-  close.addEventListener("click", hideInvite);
+  close.addEventListener("click", () => {
+    dismissed = sessionId;
+    hideInvite();
+  });
   box.append(text, button, close);
   document.body.append(box);
   toast = box;

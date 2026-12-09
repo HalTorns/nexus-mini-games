@@ -78,7 +78,9 @@ export class EditorApp extends DomApplication {
     config: GameConfig | null
   ) {
     super({ id: `nmg-editor-${config?.id ?? "new"}-${foundry.utils.randomID(4)}` } as never);
-    this.#draft = config ? structuredClone(config) : newConfig(foundry.utils.randomID());
+    this.#draft = config
+      ? structuredClone(config)
+      : newConfig(foundry.utils.randomID(), "circuit-routing", t("Nouveau mini-jeu"));
     this.#base = this.#draft.difficulty === "custom" ? "normal" : this.#draft.difficulty;
   }
 
@@ -152,7 +154,7 @@ export class EditorApp extends DomApplication {
     this.#form = h(
       "form",
       { class: "nmg-shell nmg-form", autocomplete: "off" },
-      text("name", "Nom *", d.name),
+      text("name", `${t("Nom")} *`, d.name),
       select(
         "type",
         t("Type"),

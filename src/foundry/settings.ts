@@ -83,6 +83,10 @@ export const volumeFactor = () => Math.min(1, Math.max(0, read("volume", 100) / 
 export const autoOpenMode = () => read<"open" | "notify">("autoOpen", "open");
 export const chatMode = () => read<"public" | "gm" | "none">("chatMode", "public");
 
+/** Valeur brute du réglage monde (vide : texte du module). */
+export const worldSuccessMessage = () => read("successMessage", "").trim();
+export const worldFailureMessage = () => read("failureMessage", "").trim();
+
 export const defaultSuccessMessage = () =>
   read("successMessage", "").trim() || t(DEFAULT_SUCCESS_MESSAGE);
 export const defaultFailureMessage = () =>

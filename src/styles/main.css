@@ -1083,7 +1083,7 @@ button.nmg-fab.is-alert::before {
 }
 
 /* Réglage « Ouverture chez les joueurs » : notification avec un bouton. */
-.nmg-invite {
+.nmg-toast {
   position: fixed;
   top: 12px;
   left: 50%;
@@ -1100,13 +1100,13 @@ button.nmg-fab.is-alert::before {
   box-shadow: 0 4px 14px #0009;
 }
 
-.nmg-invite button {
+.nmg-toast button {
   width: auto;
   min-height: 0;
   padding: 0.2rem 0.7rem;
 }
 
-.nmg-invite .nmg-invite__close {
+.nmg-toast .nmg-toast__close {
   padding: 0.2rem 0.4rem;
   border: none;
   background: transparent;

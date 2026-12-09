@@ -23,12 +23,12 @@ function wavePath(wave: Wave): string {
 
 const LABELS: Record<keyof Wave, { label: string; unit: string; format: (v: number) => string }> = {
   frequency: {
-    label: t("Fréquence"),
+    label: "Fréquence",
     unit: "Hz",
     format: (v) => (v / 10).toFixed(1).replace(".", ",")
   },
-  amplitude: { label: t("Amplitude"), unit: "mV", format: (v) => String(v) },
-  phase: { label: t("Phase"), unit: "°", format: (v) => String(v) }
+  amplitude: { label: "Amplitude", unit: "mV", format: (v) => String(v) },
+  phase: { label: "Phase", unit: "°", format: (v) => String(v) }
 };
 
 /**
@@ -93,7 +93,7 @@ export class SignalView implements GameView<SignalState> {
         h(
           "label",
           { class: "nmg-signal__slider", for: id },
-          h("span", { text: LABELS[key].label }),
+          h("span", { text: t(LABELS[key].label) }),
           input,
           h("span", {}, value, ` ${LABELS[key].unit}`)
         )

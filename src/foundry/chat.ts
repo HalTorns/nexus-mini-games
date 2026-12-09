@@ -1,4 +1,6 @@
 import {
+  DEFAULT_FAILURE_MESSAGE,
+  DEFAULT_SUCCESS_MESSAGE,
   DIFFICULTY_LABELS,
   MODULE_ID,
   TYPE_LABELS,
@@ -7,7 +9,7 @@ import {
   type Session
 } from "../domain";
 import { t } from "../i18n";
-import { chatMode, defaultFailureMessage, defaultSuccessMessage, terminalLabel } from "./settings";
+import { chatMode, terminalLabel, worldFailureMessage, worldSuccessMessage } from "./settings";
 
 export function escapeHTML(text: string): string {
   return text.replace(
@@ -20,20 +22,27 @@ export const userName = (id: string | null) => (id && game.users?.get(id)?.name)
 
 type Status = "success" | "failed" | "cancelled";
 
-/** Message saisi par le MJ pour ce jeu, sinon message par défaut (réglage monde, puis texte du module). */
+/** Message saisi (jeu ou réglage monde) ; vide : texte du module, traduit pour le lecteur. */
 function narrative(status: Status, success: string, failure: string): string {
   if (status === "cancelled") return t("Session annulée.");
   const custom = status === "success" ? success : failure;
   return (
-    custom.trim() || (status === "success" ? defaultSuccessMessage() : defaultFailureMessage())
+    custom.trim() || t(status === "success" ? DEFAULT_SUCCESS_MESSAGE : DEFAULT_FAILURE_MESSAGE)
   );
 }
+
+/** Message du jeu, sinon message par défaut du monde (lu maintenant). */
+const frozen = (custom: string, worldDefault: () => string) => custom.trim() || worldDefault();
 
 /** Message narratif du résultat (repli localisé si le MJ n'en a pas saisi). */
 export function resultMessage(session: Session): string {
   const r = session.result;
   if (!r) return "";
-  return narrative(r.status, session.config.successMessage, session.config.failureMessage);
+  return narrative(
+    r.status,
+    frozen(session.config.successMessage, worldSuccessMessage),
+    frozen(session.config.failureMessage, worldFailureMessage)
+  );
 }
 
 const STATUS = { success: "Réussite", failed: "Échec", cancelled: "Annulé" } as const;
@@ -62,7 +71,7 @@ export function chatHtml(d: ChatData): string {
   const lines = [
     `<p class="nmg-chat__meta">${escapeHTML(t(TYPE_LABELS[d.type]))} · ${escapeHTML(t(DIFFICULTY_LABELS[d.difficulty]))}</p>`,
     `<p><strong>${escapeHTML(t("Participant :"))}</strong> ${escapeHTML(d.participant)}</p>`,
-    `<p><strong>${escapeHTML(t("Tentatives :"))}</strong> ${d.attemptsUsed} / ${d.maxAttempts}</p>`,
+    `<p><strong>${escapeHTML(t("Tentatives :"))}</strong> ${Number(d.attemptsUsed)} / ${Number(d.maxAttempts)}</p>`,
     `<p class="nmg-chat__message">${escapeHTML(narrative(d.status, d.successMessage, d.failureMessage))}</p>`
   ];
   if (d.optionalObjectives.length)
@@ -94,8 +103,9 @@ export async function postResult(session: Session): Promise<void> {
       : "",
     attemptsUsed: r.attemptsUsed,
     maxAttempts: c.maxAttempts,
-    successMessage: c.successMessage,
-    failureMessage: c.failureMessage,
+    // Figés à la publication : changer le réglage du monde ne réécrit pas les anciens messages.
+    successMessage: frozen(c.successMessage, worldSuccessMessage),
+    failureMessage: frozen(c.failureMessage, worldFailureMessage),
     optionalObjectives: r.optionalObjectives
   };
   const whisper = mode === "gm" ? (game.users?.filter((u) => u.isGM).map((u) => u.id!) ?? []) : [];
@@ -116,11 +126,33 @@ function withLabels(d: ChatData, type: GameType): ChatData {
   };
 }
 
-/** Hook renderChatMessageHTML : réécrit le résultat dans la langue du lecteur. */
+const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+const isText = (v: unknown): v is string => typeof v === "string";
+
+/** Drapeau lu d'un message : un joueur peut en créer un, donc tout est vérifié avant usage. */
+export function parseChatData(raw: unknown): ChatData | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const d = raw as Record<string, unknown>;
+  if (
+    !Object.hasOwn(STATUS, d.status as string) ||
+    !Object.hasOwn(TYPE_LABELS, d.type as string) ||
+    !Object.hasOwn(DIFFICULTY_LABELS, d.difficulty as string) ||
+    ![d.name, d.terminal, d.participant, d.successMessage, d.failureMessage].every(isText) ||
+    !isCount(d.attemptsUsed) ||
+    !isCount(d.maxAttempts) ||
+    !Array.isArray(d.optionalObjectives) ||
+    !d.optionalObjectives.every(isText)
+  )
+    return null;
+  return d as unknown as ChatData;
+}
+
+/** Hook renderChatMessageHTML : réécrit le résultat dans la langue du lecteur (auteur MJ seulement). */
 export function localizeChat(message: ChatMessage.Implementation, html: HTMLElement) {
-  const flag = (message.flags as Record<string, { chat?: ChatData } | undefined>)[MODULE_ID];
+  if (!message.author?.isGM) return;
+  const flag = (message.flags as Record<string, { chat?: unknown } | undefined>)[MODULE_ID];
   const box = html.querySelector(".nmg-chat");
-  const d = flag?.chat;
-  if (!box || !d || !(d.status in STATUS) || !(d.type in TYPE_LABELS)) return;
+  const d = parseChatData(flag?.chat);
+  if (!box || !d) return;
   box.outerHTML = chatHtml(withLabels(d, d.type));
 }

@@ -200,7 +200,7 @@
   "Aucune partie en cours.": "No game in progress.",
   "La session est déjà terminée.": "The session is already over.",
   "Relance impossible.": "Cannot restart.",
-  "La matrice doit faire entre 3 et 10 cases de côté.": "The matrix must be 3 to 10 cells wide.",
+  "La matrice doit faire entre 3 et 10 cases de côté.": "Both matrix dimensions must be between 3 and 10 cells.",
   "Séquences de 2 à 8 codes.": "Sequences of 2 to 8 codes.",
   "Buffer de 2 à 15 codes.": "Buffer of 2 to 15 codes.",
   "Entre 0 et 3 objectifs secondaires.": "Between 0 and 3 secondary objectives.",
@@ -208,7 +208,7 @@
   "Les séquences sont plus longues que le buffer.": "Sequences are longer than the buffer.",
   "Buffer trop court pour réaliser tous les objectifs en une tentative.": "Buffer too short to complete every objective in one attempt.",
   "Impossible de générer une matrice valide avec ces paramètres.": "Cannot generate a valid matrix with these settings.",
-  "La grille doit faire entre 3 et 10 cases de côté.": "The grid must be 3 to 10 cells wide.",
+  "La grille doit faire entre 3 et 10 cases de côté.": "Both grid dimensions must be between 3 and 10 cells.",
   "Entre 0 et 10 pièces verrouillées.": "Between 0 and 10 locked pieces.",
   "Il faut moins de pièces verrouillées que de cases.": "There must be fewer locked pieces than cells.",
   "Trop de sources et de destinations pour la bordure de cette grille.": "Too many sources and destinations for this grid's border.",
@@ -217,5 +217,10 @@
   "Cible inaccessible.": "Unreachable target.",
   "Impossible de générer un signal de départ.": "Cannot generate a starting signal.",
   "Entre {min} et {max} tentatives.": "Between {min} and {max} attempts.",
-  "Durée entre {min} et {max} secondes.": "Duration between {min} and {max} seconds."
+  "Durée entre {min} et {max} secondes.": "Duration between {min} and {max} seconds.",
+  "(copie)": "(copy)",
+  "Secondaire {n}": "Secondary {n}",
+  "atteint": "reached",
+  "Entre 1 et 4 sources.": "Between 1 and 4 sources.",
+  "Entre 1 et 6 destinations.": "Between 1 and 6 destinations."
 }

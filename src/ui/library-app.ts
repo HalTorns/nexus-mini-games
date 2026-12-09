@@ -48,7 +48,11 @@ export class LibraryApp extends DomApplication {
     create.addEventListener("click", () => this.actions.edit(null));
     this.#session = button("session", t("Session en cours"), "fa-solid fa-display");
     this.#session.addEventListener("click", () => this.actions.openSession());
-    this.#list = h("div", { class: "nmg-library__list", role: "table", "aria-label": "Mini-jeux" });
+    this.#list = h("div", {
+      class: "nmg-library__list",
+      role: "table",
+      "aria-label": t("Mini-jeux")
+    });
     content.append(
       h(
         "div",
@@ -92,7 +96,7 @@ export class LibraryApp extends DomApplication {
       "click",
       () =>
         void this.actions.repo
-          .save(duplicateConfig(config, foundry.utils.randomID()))
+          .save(duplicateConfig(config, foundry.utils.randomID(), t("(copie)")))
           .catch(notifyError)
     );
     const remove = iconButton("delete", "fa-solid fa-trash", t("Supprimer"), {

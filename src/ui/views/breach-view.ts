@@ -129,10 +129,10 @@ export class BreachView implements GameView<BreachState> {
           icon(done ? "fa-solid fa-circle-check" : "fa-regular fa-circle"),
           h("span", {
             class: "nmg-breach__label",
-            text: o.required ? t("Principal") : `Secondaire ${i}`
+            text: o.required ? t("Principal") : t("Secondaire {n}", { n: i })
           }),
           h("span", { class: "nmg-breach__codes", text: o.codes.join(" ") }),
-          h("span", { class: "nmg-sr", text: done ? "atteint" : t("non atteint") })
+          h("span", { class: "nmg-sr", text: done ? t("atteint") : t("non atteint") })
         );
       })
     );

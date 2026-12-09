@@ -9,7 +9,7 @@ import {
   type Transition
 } from "../domain";
 import { cryptoRandom, serverNow, type Mirror } from "./session-service";
-import { t } from "../i18n";
+import { t, tr } from "../i18n";
 
 /** Interface commune aux fenêtres de session : publique (autorité MJ) ou prévisualisation locale. */
 export interface SessionDriver {
@@ -67,7 +67,7 @@ export class PreviewDriver implements SessionDriver {
     const res = applyIntent(this.#session, intent, this.#ctx());
     this.#apply(res);
     if (!res.ok && res.error)
-      ui.notifications?.warn(t("Prévisualisation : {error}", { error: t(res.error) }));
+      ui.notifications?.warn(t("Prévisualisation : {error}", { error: tr(res.error) }));
     return Promise.resolve(res.ok);
   }
 
