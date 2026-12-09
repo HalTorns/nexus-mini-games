@@ -1,6 +1,7 @@
 import {
   DIFFICULTY_LABELS,
   isTerminal,
+  MODULE_ID,
   remainingMs,
   STATUS_LABELS,
   terminalName,
@@ -184,7 +185,7 @@ export class SessionApp extends DomApplication {
       const again = button("preview-new", "Nouveau défi", "fa-solid fa-shuffle");
       again.addEventListener(
         "click",
-        () => void this.driver.run({ kind: "gm", command: "relaunch" })
+        () => void this.driver.run({ kind: "gm", command: "relaunch", sessionId: this.session?.id })
       );
       const close = button("preview-close", "Fermer", "fa-solid fa-xmark");
       close.addEventListener("click", () => void this.forceClose());
@@ -235,7 +236,7 @@ export class SessionApp extends DomApplication {
         const confirm =
           b.command === "close" && !this.#terminal() ? "Annuler et fermer ?" : b.confirm;
         if (confirm && !confirmTwice(target, confirm)) return;
-        void this.driver.run({ kind: "gm", command: b.command });
+        void this.driver.run({ kind: "gm", command: b.command, sessionId: this.session?.id });
       });
       gm.append(b.el);
     }
@@ -367,7 +368,7 @@ export class SessionApp extends DomApplication {
     });
     join.addEventListener("click", async () => {
       join.disabled = true;
-      const ok = await this.driver.run({ kind: "join" });
+      const ok = await this.driver.run({ kind: "join", sessionId: this.session?.id });
       if (!ok) join.disabled = false;
     });
     const rows: [string, string][] = [
@@ -377,7 +378,7 @@ export class SessionApp extends DomApplication {
       ["Tentatives", String(c.maxAttempts)]
     ];
     this.#els.invite.replaceChildren(
-      h("div", { class: "nmg-invite__icon" }, icon(TYPE_ICONS[c.type])),
+      illustration(c.type),
       h("h2", { text: c.name }),
       h("p", { class: "nmg-muted", text: terminalName(c) }),
       h(
@@ -462,4 +463,16 @@ export class SessionApp extends DomApplication {
     this.#viewKey = "";
     this.#allowClose = false;
   }
+}
+
+/** Illustration du type de jeu ; repli sur l'icône si l'image manque. */
+function illustration(type: GameType): HTMLElement {
+  const fallback = h("div", { class: "nmg-invite__icon" }, icon(TYPE_ICONS[type]));
+  const img = h("img", {
+    class: "nmg-invite__art",
+    src: `modules/${MODULE_ID}/assets/illustrations/${type}.webp`,
+    alt: ""
+  });
+  img.addEventListener("error", () => img.replaceWith(fallback), { once: true });
+  return img;
 }

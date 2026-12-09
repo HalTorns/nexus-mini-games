@@ -433,6 +433,14 @@ button.nmg-fab.is-alert::before {
   font-size: 2.6rem;
 }
 
+.nmg-session .nmg-invite__art {
+  width: min(100%, 22rem);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid var(--nmg-border);
+  border-radius: 4px;
+}
+
 .nmg-session .nmg-invite__facts {
   display: grid;
   grid-template-columns: auto auto;
