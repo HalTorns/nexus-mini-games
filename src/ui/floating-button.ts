@@ -1,5 +1,7 @@
 import { MODULE_ID } from "../domain";
+import { t } from "../i18n";
 import { notifyError } from "./dom";
+import { fabSizePx, fabVisible } from "./fab-settings";
 
 type Position = { left: number; top: number };
 type Positions = Partial<Record<string, Position>>;
@@ -21,10 +23,45 @@ export function registerButtonPosition() {
   });
 }
 
-/** Bouton flottant du MJ (64 px, déplaçable, position mémorisée par client), comme les autres modules Nexus. */
+let current: { button: HTMLButtonElement; update: (active: boolean) => void } | null = null;
+let lastActive = false;
+let lastOpen: (() => void) | null = null;
+
+/** Réglages « Afficher » / « Taille » : reconstruit le bouton. */
+export function refreshFloatingButton() {
+  current?.button.remove();
+  current = null;
+  if (!lastOpen || !fabVisible()) return;
+  current = createButton(lastOpen);
+  current.update(lastActive);
+}
+
+/** « Réinitialiser la position » : oublie la position mémorisée et replace le bouton. */
+export function resetFloatingButton() {
+  const userId = game.user?.id;
+  if (userId && game.settings) {
+    const positions = { ...game.settings.get(MODULE_ID, SETTING) };
+    delete positions[userId];
+    void game.settings.set(MODULE_ID, SETTING, positions).then(refreshFloatingButton, notifyError);
+  } else refreshFloatingButton();
+}
+
+/** Bouton flottant du MJ (déplaçable, position mémorisée par client), comme les autres modules Nexus. */
 export function mountFloatingButton(open: () => void) {
+  lastOpen = open;
+  refreshFloatingButton();
+  return (active: boolean) => {
+    lastActive = active;
+    current?.update(active);
+  };
+}
+
+function createButton(open: () => void) {
   const userId = game.user?.id;
   const button = document.createElement("button");
+  const size = fabSizePx();
+  button.style.width = `${size}px`;
+  button.style.height = `${size}px`;
   button.type = "button";
   button.className = "nexus-mini-games nmg-fab";
   const logo = document.createElement("img");
@@ -36,7 +73,7 @@ export function mountFloatingButton(open: () => void) {
   fallback.setAttribute("aria-hidden", "true");
   logo.addEventListener("error", () => logo.replaceWith(fallback), { once: true });
   button.append(logo);
-  const label = "Mini-jeux";
+  const label = t("Mini-jeux");
   button.setAttribute("aria-label", label);
   button.dataset.tooltip = label;
   document.body.append(button);
@@ -48,7 +85,7 @@ export function mountFloatingButton(open: () => void) {
     stored && stored.left >= 0 && stored.top >= 0
       ? stored
       : hotbar
-        ? { left: hotbar.right + 176, top: hotbar.bottom - 64 }
+        ? { left: hotbar.right + 176, top: hotbar.bottom - size }
         : { left: 176, top: 16 };
 
   const place = ({ left, top }: Position) => {
@@ -60,7 +97,9 @@ export function mountFloatingButton(open: () => void) {
     button.style.top = `${position.top}px`;
   };
   place(position);
-  window.addEventListener("resize", () => place(position));
+  const onResize = () =>
+    button.isConnected ? place(position) : window.removeEventListener("resize", onResize);
+  window.addEventListener("resize", onResize);
 
   let drag: { id: number; x: number; y: number; start: Position; moved: boolean } | null = null;
   let suppressClick = false;
@@ -106,10 +145,11 @@ export function mountFloatingButton(open: () => void) {
     suppressClick = false;
   });
 
-  return (active: boolean) => {
+  const update = (active: boolean) => {
     button.classList.toggle("is-alert", active);
-    const text = active ? "Mini-jeux (session en cours)" : label;
+    const text = active ? t("Mini-jeux (session en cours)") : label;
     button.setAttribute("aria-label", text);
     button.dataset.tooltip = text;
   };
+  return { button, update };
 }

@@ -68,3 +68,22 @@ https://github.com/HalTorns/nexus-mini-games/releases/latest/download/module.jso
 
 Publier une version : mettre à jour `version` dans `public/module.json`, puis créer une release GitHub
 avec le tag `v<version>`. Le workflow `Release` construit le zip et attache `module.json` et le zip à la release.
+
+## Réglages (Paramètres > Configurer les paramètres > Nexus Mini Games)
+
+| Réglage                                      | Portée      | Défaut                                                               |
+| -------------------------------------------- | ----------- | -------------------------------------------------------------------- |
+| Langue / Language                            | utilisateur | Automatique (langue de Foundry, anglais si ce n'est pas le français) |
+| Afficher le bouton flottant (MJ)             | utilisateur | oui                                                                  |
+| Taille du bouton flottant (48, 64, 80 px)    | utilisateur | 64 px                                                                |
+| Position du bouton flottant : Réinitialiser  | utilisateur | bouton                                                               |
+| Volume des sons (% du volume de l'interface) | utilisateur | 100 %                                                                |
+| Ouverture chez les joueurs                   | monde       | Ouverture automatique (ou notification avec un bouton « Ouvrir »)    |
+| Résultat dans le chat                        | monde       | Public (ou MJ seulement, ou aucun message)                           |
+| Messages de réussite / d'échec par défaut    | monde       | vides : textes du module                                             |
+
+## Traduction
+
+Français et anglais : `t("Texte français")` avec `src/i18n/en-strings.json` (le texte français sert de clé).
+Les messages du domaine et du MJ actif sont traduits à l'affichage ; le message de chat est réécrit dans la
+langue de chaque lecteur.

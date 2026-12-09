@@ -1,6 +1,7 @@
 import { formatAccuracy, WAVE_RANGES, type SignalState, type Wave } from "../../domain";
 import { button, h } from "../dom";
 import type { GameView, ViewApi } from "./view";
+import { t } from "../../i18n";
 
 const SVG = "http://www.w3.org/2000/svg";
 const W = 600;
@@ -22,12 +23,12 @@ function wavePath(wave: Wave): string {
 
 const LABELS: Record<keyof Wave, { label: string; unit: string; format: (v: number) => string }> = {
   frequency: {
-    label: "Fréquence",
+    label: t("Fréquence"),
     unit: "Hz",
     format: (v) => (v / 10).toFixed(1).replace(".", ",")
   },
-  amplitude: { label: "Amplitude", unit: "mV", format: (v) => String(v) },
-  phase: { label: "Phase", unit: "°", format: (v) => String(v) }
+  amplitude: { label: t("Amplitude"), unit: "mV", format: (v) => String(v) },
+  phase: { label: t("Phase"), unit: "°", format: (v) => String(v) }
 };
 
 /**
@@ -58,7 +59,7 @@ export class SignalView implements GameView<SignalState> {
     scope.setAttribute("viewBox", `0 0 ${W} ${H}`);
     scope.setAttribute("class", "nmg-signal__scope");
     scope.setAttribute("role", "img");
-    scope.setAttribute("aria-label", "Oscilloscope : signal de référence et signal réglé");
+    scope.setAttribute("aria-label", t("Oscilloscope : signal de référence et signal réglé"));
     for (let x = 0; x <= W; x += W / 10) scope.append(this.#line(x, 0, x, H));
     for (let y = 0; y <= H; y += H / 6) scope.append(this.#line(0, y, W, y));
     const axis = this.#line(0, H / 2, W, H / 2);
@@ -99,13 +100,13 @@ export class SignalView implements GameView<SignalState> {
       );
       this.#inputs.set(key, { input, value });
     }
-    this.#submit = button("submit", "Valider la synchronisation", "fa-solid fa-check", {
+    this.#submit = button("submit", t("Valider la synchronisation"), "fa-solid fa-check", {
       class: "nmg-primary nmg-signal__submit"
     });
     this.#submit.addEventListener("click", () => void this.api.act({ type: "submit" }));
     this.#waiting = h("p", {
       class: "nmg-signal__waiting",
-      text: "Signal synchronisé : en attente de validation"
+      text: t("Signal synchronisé : en attente de validation")
     });
     this.#root = h(
       "div",
@@ -114,13 +115,13 @@ export class SignalView implements GameView<SignalState> {
       h(
         "div",
         { class: "nmg-signal__legend" },
-        h("span", { class: "nmg-signal__key nmg-signal__key--target", text: "Référence" }),
-        h("span", { class: "nmg-signal__key nmg-signal__key--player", text: "Signal réglé" })
+        h("span", { class: "nmg-signal__key nmg-signal__key--target", text: t("Référence") }),
+        h("span", { class: "nmg-signal__key nmg-signal__key--player", text: t("Signal réglé") })
       ),
       h(
         "div",
         { class: "nmg-signal__meter" },
-        h("span", { text: "Correspondance" }),
+        h("span", { text: t("Correspondance") }),
         this.#score,
         h("div", { class: "nmg-signal__bar", "aria-hidden": "true" }, this.#bar, this.#threshold)
       ),

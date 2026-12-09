@@ -1,6 +1,7 @@
 import { bufferCodes, canSelect, nextAxis, primaryMatched, type BreachState } from "../../domain";
 import { button, confirmTwice, h, icon } from "../dom";
 import type { GameView, ViewApi } from "./view";
+import { t } from "../../i18n";
 
 /** Matrice de codes, buffer, objectifs et commandes Annuler / Valider. */
 export class BreachView implements GameView<BreachState> {
@@ -21,19 +22,19 @@ export class BreachView implements GameView<BreachState> {
     this.#matrix = h("div", {
       class: "nmg-breach__matrix",
       role: "grid",
-      "aria-label": "Matrice de codes"
+      "aria-label": t("Matrice de codes")
     });
-    this.#buffer = h("ol", { class: "nmg-breach__buffer", "aria-label": "Buffer" });
+    this.#buffer = h("ol", { class: "nmg-breach__buffer", "aria-label": t("Buffer") });
     this.#objectives = h("ul", { class: "nmg-breach__objectives" });
-    this.#undo = button("undo", "Annuler la dernière sélection", "fa-solid fa-rotate-left");
-    this.#submit = button("submit", "Valider", "fa-solid fa-check", { class: "nmg-primary" });
+    this.#undo = button("undo", t("Annuler la dernière sélection"), "fa-solid fa-rotate-left");
+    this.#submit = button("submit", t("Valider"), "fa-solid fa-check", { class: "nmg-primary" });
     this.#undo.addEventListener("click", () => void this.api.act({ type: "undo" }));
     this.#submit.addEventListener("click", (event) => {
       const target = event.currentTarget as HTMLButtonElement;
       // Valider sans l'objectif principal = échec de tentative : confirmation en deux temps.
       if (
         target.dataset.risky === "true" &&
-        !confirmTwice(target, "Objectif principal absent : confirmer ?")
+        !confirmTwice(target, t("Objectif principal absent : confirmer ?"))
       )
         return;
       void this.api.act({ type: "submit" });
@@ -45,9 +46,9 @@ export class BreachView implements GameView<BreachState> {
       h(
         "aside",
         { class: "nmg-breach__side" },
-        h("h3", { text: "Buffer" }),
+        h("h3", { text: t("Buffer") }),
         this.#buffer,
-        h("h3", { text: "Objectifs" }),
+        h("h3", { text: t("Objectifs") }),
         this.#objectives,
         h("div", { class: "nmg-breach__actions" }, this.#undo, this.#submit)
       )
@@ -102,17 +103,17 @@ export class BreachView implements GameView<BreachState> {
         cell.disabled = !interactive || !selectable;
         cell.setAttribute(
           "aria-label",
-          `${code}, ligne ${r + 1}, colonne ${c + 1}${used ? `, sélection ${order + 1}` : ""}${selectable ? ", sélectionnable" : ""}`
+          `${code}, ${t("ligne {row}, colonne {col}", { row: r + 1, col: c + 1 })}${used ? `, ${t("sélection {n}", { n: order + 1 })}` : ""}${selectable ? t(", sélectionnable") : ""}`
         );
       })
     );
     this.#hint.textContent = state.submitted
-      ? "Séquence transmise."
+      ? t("Séquence transmise.")
       : full
-        ? "Buffer plein : annulez ou validez."
+        ? t("Buffer plein : annulez ou validez.")
         : axis === "row"
-          ? `Sélectionnez dans la ligne ${index + 1}`
-          : `Sélectionnez dans la colonne ${index + 1}`;
+          ? t("Sélectionnez dans la ligne {n}", { n: index + 1 })
+          : t("Sélectionnez dans la colonne {n}", { n: index + 1 });
     const codes = bufferCodes(state);
     this.#buffer.replaceChildren(
       ...Array.from({ length: state.bufferSize }, (_, i) =>
@@ -128,10 +129,10 @@ export class BreachView implements GameView<BreachState> {
           icon(done ? "fa-solid fa-circle-check" : "fa-regular fa-circle"),
           h("span", {
             class: "nmg-breach__label",
-            text: o.required ? "Principal" : `Secondaire ${i}`
+            text: o.required ? t("Principal") : `Secondaire ${i}`
           }),
           h("span", { class: "nmg-breach__codes", text: o.codes.join(" ") }),
-          h("span", { class: "nmg-sr", text: done ? "atteint" : "non atteint" })
+          h("span", { class: "nmg-sr", text: done ? "atteint" : t("non atteint") })
         );
       })
     );

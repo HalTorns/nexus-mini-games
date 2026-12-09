@@ -9,6 +9,7 @@ import {
 import type { LibraryRepository } from "../foundry/library";
 import { DomApplication } from "./dom-application";
 import { button, confirmTwice, h, icon, iconButton, notifyError } from "./dom";
+import { t } from "../i18n";
 
 export interface LibraryActions {
   repo: LibraryRepository;
@@ -22,6 +23,10 @@ export interface LibraryActions {
 
 /** Menu « Mini-jeux » du MJ : liste simple des configurations et actions. */
 export class LibraryApp extends DomApplication {
+  override get title() {
+    return t("Mini-jeux");
+  }
+
   static override DEFAULT_OPTIONS = {
     id: "nmg-library",
     classes: ["nexus-mini-games", "nmg-library"],
@@ -37,11 +42,11 @@ export class LibraryApp extends DomApplication {
   }
 
   protected build(content: HTMLElement): void {
-    const create = button("create", "Nouveau mini-jeu", "fa-solid fa-plus", {
+    const create = button("create", t("Nouveau mini-jeu"), "fa-solid fa-plus", {
       class: "nmg-primary"
     });
     create.addEventListener("click", () => this.actions.edit(null));
-    this.#session = button("session", "Session en cours", "fa-solid fa-display");
+    this.#session = button("session", t("Session en cours"), "fa-solid fa-display");
     this.#session.addEventListener("click", () => this.actions.openSession());
     this.#list = h("div", { class: "nmg-library__list", role: "table", "aria-label": "Mini-jeux" });
     content.append(
@@ -52,8 +57,8 @@ export class LibraryApp extends DomApplication {
         h(
           "div",
           { class: "nmg-library__head", role: "row" },
-          ...["Nom", "Type", "Difficulté", "Durée", "Tentatives", ""].map((t) =>
-            h("span", { role: "columnheader", text: t })
+          ...[t("Nom"), t("Type"), t("Difficulté"), t("Durée"), t("Tentatives"), ""].map((label) =>
+            h("span", { role: "columnheader", text: label })
           )
         ),
         this.#list
@@ -70,7 +75,7 @@ export class LibraryApp extends DomApplication {
       this.#list.replaceChildren(
         h("p", {
           class: "nmg-empty",
-          text: "Aucun mini-jeu. Créez-en un avec « Nouveau mini-jeu »."
+          text: t("Aucun mini-jeu. Créez-en un avec « Nouveau mini-jeu ».")
         })
       );
       return;
@@ -80,9 +85,9 @@ export class LibraryApp extends DomApplication {
 
   #row(config: GameConfig, busy: boolean, previewing: boolean): HTMLElement {
     const valid = validateConfig(config).length === 0;
-    const edit = iconButton("edit", "fa-solid fa-pen", "Modifier");
+    const edit = iconButton("edit", "fa-solid fa-pen", t("Modifier"));
     edit.addEventListener("click", () => this.actions.edit(config.id));
-    const copy = iconButton("duplicate", "fa-solid fa-copy", "Dupliquer");
+    const copy = iconButton("duplicate", "fa-solid fa-copy", t("Dupliquer"));
     copy.addEventListener(
       "click",
       () =>
@@ -90,23 +95,23 @@ export class LibraryApp extends DomApplication {
           .save(duplicateConfig(config, foundry.utils.randomID()))
           .catch(notifyError)
     );
-    const remove = iconButton("delete", "fa-solid fa-trash", "Supprimer", {
+    const remove = iconButton("delete", "fa-solid fa-trash", t("Supprimer"), {
       class: "nmg-icon-button nmg-danger-outline"
     });
     remove.addEventListener("click", (event) => {
-      if (!confirmTwice(event.currentTarget as HTMLElement, "Confirmer la suppression")) return;
+      if (!confirmTwice(event.currentTarget as HTMLElement, t("Confirmer la suppression"))) return;
       void this.actions.repo.remove(config.id).catch(notifyError);
     });
     const preview = iconButton(
       "preview",
       "fa-solid fa-eye",
-      busy ? "Prévisualisation indisponible pendant une session publique" : "Prévisualiser"
+      busy ? t("Prévisualisation indisponible pendant une session publique") : t("Prévisualiser")
     );
     preview.disabled = busy || !valid;
     preview.addEventListener("click", () => this.actions.preview(config));
-    const launch = button("launch", "Lancer", "fa-solid fa-play", { class: "nmg-primary" });
+    const launch = button("launch", t("Lancer"), "fa-solid fa-play", { class: "nmg-primary" });
     launch.disabled = busy || previewing || !valid;
-    if (busy) launch.dataset.tooltip = "Une session est déjà ouverte";
+    if (busy) launch.dataset.tooltip = t("Une session est déjà ouverte");
     launch.addEventListener("click", async () => {
       launch.disabled = true;
       await this.actions.launch(config);
@@ -119,13 +124,13 @@ export class LibraryApp extends DomApplication {
         "span",
         { class: "nmg-library__name", role: "cell" },
         h("strong", { text: config.name }),
-        valid ? null : h("small", { class: "nmg-danger-text", text: "Configuration invalide" })
+        valid ? null : h("small", { class: "nmg-danger-text", text: t("Configuration invalide") })
       ),
-      h("span", { role: "cell" }, icon(TYPE_ICONS[config.type]), ` ${TYPE_LABELS[config.type]}`),
-      h("span", { role: "cell", text: DIFFICULTY_LABELS[config.difficulty] }),
+      h("span", { role: "cell" }, icon(TYPE_ICONS[config.type]), ` ${t(TYPE_LABELS[config.type])}`),
+      h("span", { role: "cell", text: t(DIFFICULTY_LABELS[config.difficulty]) }),
       h("span", {
         role: "cell",
-        text: config.timer.enabled ? `${config.timer.durationSec} s` : "Sans limite"
+        text: config.timer.enabled ? `${config.timer.durationSec} s` : t("Sans limite")
       }),
       h("span", { role: "cell", text: String(config.maxAttempts) }),
       h(
