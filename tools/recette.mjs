@@ -320,8 +320,21 @@ await p2.evaluate(
   },
   [input, sig.board.target]
 );
-await wait(800);
-check("Signal : réussite automatique au seuil", (await mirror(gm)).session.status === "success");
+const submit = "#nmg-session .nmg-signal__submit";
+check(
+  "Signal : au seuil, la partie continue et « Valider » apparaît",
+  (await until(() => p2.isVisible(submit))) && (await mirror(gm)).session.status === "running"
+);
+check(
+  "Signal : spectateur en attente de validation",
+  await p1.isVisible("#nmg-session .nmg-signal__waiting")
+);
+await p2.screenshot({ path: `${IMG}/retouche-signal-valider.png` });
+await p2.click(submit);
+check(
+  "Signal : réussite après validation",
+  await until(async () => (await mirror(gm)).session.status === "success")
+);
 await shot(p2, "09-signal-reussite");
 await api(gm, (mod) => mod.service.run({ kind: "gm", command: "close" }));
 await wait(500);

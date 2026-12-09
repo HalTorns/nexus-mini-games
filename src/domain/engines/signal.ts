@@ -23,8 +23,11 @@ export interface SignalState {
   accuracy: number;
 }
 
-/** Seuls les paramètres modifiés sont envoyés : un écho en retard n'écrase pas un autre réglage. */
-export type SignalAction = { type: "set-wave"; wave: Partial<Wave> };
+/**
+ * Seuls les paramètres modifiés sont envoyés : un écho en retard n'écrase pas un autre réglage.
+ * Régler ne termine jamais la tentative : le participant valide (`submit`) une fois synchronisé.
+ */
+export type SignalAction = { type: "set-wave"; wave: Partial<Wave> } | { type: "submit" };
 
 export const WAVE_RANGES = {
   frequency: { min: 10, max: 50, step: 1 },
@@ -100,10 +103,14 @@ export function applySignalAction(
   state: SignalState,
   action: SignalAction
 ): EngineStep<SignalState> {
+  const reject = { state, outcome: "ongoing", rejected: true } as const;
+  if (action.type === "submit")
+    return signalSuccess(state) ? { state, outcome: "success" } : reject;
   const merged = { ...state.player, ...action.wave };
-  if (action.type !== "set-wave" || !isValidWave(merged))
-    return { state, outcome: "ongoing", rejected: true };
+  if (action.type !== "set-wave" || !isValidWave(merged)) return reject;
   const player = { frequency: merged.frequency, amplitude: merged.amplitude, phase: merged.phase };
-  const next = { ...state, player, accuracy: accuracy(player, state.target) };
-  return { state: next, outcome: signalSuccess(next) ? "success" : "ongoing" };
+  return {
+    state: { ...state, player, accuracy: accuracy(player, state.target) },
+    outcome: "ongoing"
+  };
 }

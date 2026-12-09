@@ -69,7 +69,7 @@
 }
 
 .nexus-mini-games :is(button, input, select, textarea, [tabindex]):focus-visible,
-button.nexus-mini-games-fab:focus-visible {
+button.nmg-fab:focus-visible {
   outline: 2px solid var(--nmg-accent);
   outline-offset: -2px;
 }
@@ -86,12 +86,12 @@ button.nexus-mini-games-fab:focus-visible {
   text-transform: uppercase;
 }
 
-.nexus-mini-games .nexus-mini-games-muted {
+.nexus-mini-games .nmg-muted {
   margin: 0;
   color: var(--nmg-muted);
 }
 
-.nexus-mini-games .window-content .nexus-mini-games-icon-button {
+.nexus-mini-games .window-content .nmg-icon-button {
   flex: 0 0 1.9rem;
   width: 1.9rem;
   height: 1.9rem;
@@ -99,22 +99,20 @@ button.nexus-mini-games-fab:focus-visible {
   color: var(--nmg-primary);
 }
 
-.nexus-mini-games .window-content :is(.nexus-mini-games-icon-button, button)[aria-pressed="true"] {
+.nexus-mini-games .window-content :is(.nmg-icon-button, button)[aria-pressed="true"] {
   border-color: var(--nmg-accent);
   color: var(--nmg-bg);
   background: var(--nmg-accent);
 }
 
-.nexus-mini-games .window-content button.nexus-mini-games-primary:not(:disabled) {
+.nexus-mini-games .window-content button.nmg-primary:not(:disabled) {
   border-color: var(--nmg-accent);
   color: var(--nmg-bg);
   background: var(--nmg-accent);
 }
 
-.nexus-mini-games
-  .window-content
-  :is(button.nexus-mini-games-danger, button.nexus-mini-games-danger-outline),
-.nexus-mini-games .window-content button.nexus-mini-games-danger:not(:disabled):hover {
+.nexus-mini-games .window-content :is(button.nmg-danger, button.nmg-danger-outline),
+.nexus-mini-games .window-content button.nmg-danger:not(:disabled):hover {
   border-color: var(--nmg-danger);
   color: var(--nmg-danger);
 }
@@ -732,13 +730,31 @@ button.nmg-fab.is-alert::before {
   background: var(--nmg-surface);
 }
 
+/* Ligne ou colonne jouable mise en évidence (bandeau lumineux), le reste est atténué.
+   Visible aussi chez les spectateurs et le MJ. */
 .nexus-mini-games .window-content .nmg-breach__cell.is-axis {
-  background: #18303a;
+  border-color: #3f7f8c;
+  background: #163a45;
+  box-shadow: inset 0 0 0 1px #3f7f8c55;
 }
 
 .nexus-mini-games .window-content .nmg-breach__cell.is-selectable {
   border-color: var(--nmg-accent);
-  color: var(--nmg-text);
+  color: #ffffff;
+  background: #1c4a56;
+  box-shadow:
+    0 0 8px #7fc5d455,
+    inset 0 0 0 1px var(--nmg-accent);
+}
+
+.nmg-breach.is-active .nmg-breach__cell:not(.is-axis):not(.is-used) {
+  opacity: 0.4;
+}
+
+.nexus-mini-games .window-content .nmg-breach__cell.is-selectable:not(:disabled):hover,
+.nexus-mini-games .window-content .nmg-breach__cell.is-selectable:not(:disabled):focus-visible {
+  color: var(--nmg-bg);
+  background: var(--nmg-accent);
 }
 
 .nexus-mini-games .window-content .nmg-breach__cell.is-used {
@@ -749,8 +765,8 @@ button.nmg-fab.is-alert::before {
 }
 
 .nexus-mini-games .window-content .nmg-breach__cell:disabled.is-selectable {
-  color: var(--nmg-text);
-  background: #18303a;
+  color: #ffffff;
+  background: #1c4a56;
 }
 
 .nmg-breach__side {
@@ -872,8 +888,49 @@ button.nmg-fab.is-alert::before {
   filter: drop-shadow(0 0 3px var(--nmg-accent));
 }
 
+/* Synchronisé : la courbe brille et pulse très lentement en attendant la validation. */
 .nmg-signal.is-synced .nmg-signal__player {
   stroke: var(--nmg-success);
+  stroke-width: 3.5;
+  animation: nmg-signal-glow 3s ease-in-out infinite;
+}
+
+@keyframes nmg-signal-glow {
+  0%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px var(--nmg-success)) drop-shadow(0 0 10px var(--nmg-success));
+  }
+
+  50% {
+    opacity: 0.55;
+    filter: drop-shadow(0 0 1px var(--nmg-success));
+  }
+}
+
+.nmg-signal__validate {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.nmg-signal__validate:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.nmg-signal__validate > [hidden] {
+  display: none !important;
+}
+
+.nmg-signal__waiting {
+  margin: 0;
+  color: var(--nmg-success);
+  font-weight: 700;
+}
+
+.nexus-mini-games .window-content button.nmg-signal__submit {
+  flex: 0 0 auto;
+  width: auto;
 }
 
 .nmg-signal__legend {
@@ -1017,5 +1074,10 @@ button.nmg-fab.is-alert::before {
 
   button.nmg-fab.is-alert::before {
     animation: none;
+  }
+
+  .nmg-signal.is-synced .nmg-signal__player {
+    animation: none;
+    filter: drop-shadow(0 0 6px var(--nmg-success));
   }
 }

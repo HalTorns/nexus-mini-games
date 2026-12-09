@@ -45,11 +45,10 @@ function joined(config = signal(), now = 0) {
 }
 const win = (s: Session, c: SessionContext) => {
   const board = s.board as SignalState;
-  return step(
-    s,
-    { kind: "action", attemptId: s.attemptId!, action: { type: "set-wave", wave: board.target } },
-    c
-  );
+  const act = (cur: Session, action: unknown) =>
+    step(cur, { kind: "action", attemptId: cur.attemptId!, action }, c);
+  const synced = act(s, { type: "set-wave", wave: board.target });
+  return synced.ok ? act(synced.session!, { type: "submit" }) : synced;
 };
 
 describe("Session", () => {
@@ -93,7 +92,18 @@ describe("Session", () => {
   });
 
   it("réussite naturelle : résultat final, un seul événement", () => {
-    const t = win(joined(), P1());
+    const s = joined();
+    const synced = step(
+      s,
+      {
+        kind: "action",
+        attemptId: s.attemptId!,
+        action: { type: "set-wave", wave: (s.board as SignalState).target }
+      },
+      P1()
+    );
+    expect(synced.session!.status).toBe("running");
+    const t = win(s, P1());
     expect(t.session!.status).toBe("success");
     expect(t.session!.result).toMatchObject({
       status: "success",
