@@ -141,6 +141,7 @@ export class BreachView implements GameView<BreachState> {
     this.#submit.dataset.risky = String(!primary);
     this.#root.classList.toggle("is-ready", primary && !state.submitted);
     this.#root.classList.toggle("is-interactive", interactive);
+    this.#root.classList.toggle("is-active", !state.submitted && !full);
   }
 
   destroy(): void {
