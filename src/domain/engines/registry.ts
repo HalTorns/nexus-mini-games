@@ -71,6 +71,7 @@ export const ENGINES: {
     validateConfig: validateSignalConfig,
     generate: generateSignal,
     parseAction(raw) {
+      if (isRecord(raw) && raw.type === "submit") return { type: "submit" };
       if (!isRecord(raw) || raw.type !== "set-wave" || !isRecord(raw.wave)) return null;
       const wave: Partial<Wave> = {};
       for (const key of ["frequency", "amplitude", "phase"] as const) {

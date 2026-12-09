@@ -10,7 +10,7 @@ français.
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dérivation électrique (`circuit-routing`) | Tourner les pièces (clic, Entrée, Espace) pour alimenter toutes les destinations. Pièces verrouillées fixes, aucune limite de rotations.                                                                         |
 | Décryptage de données (`data-breach`)     | Choisir des codes dans la matrice : 1re ligne, puis alternance colonne / ligne. Reproduire l'objectif principal (les secondaires sont facultatifs), puis **Valider**. Annulation libre de la dernière sélection. |
-| Synchronisation de signal (`signal-sync`) | Régler fréquence, amplitude et phase jusqu'à la correspondance requise. Réussite immédiate au seuil.                                                                                                             |
+| Synchronisation de signal (`signal-sync`) | Régler fréquence, amplitude et phase jusqu'à la correspondance requise. Le signal brille au seuil : valider.                                                                                                     |
 
 Chaque plateau est généré aléatoirement à chaque partie et à chaque tentative, et vérifié réalisable
 à la génération.

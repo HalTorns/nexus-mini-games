@@ -1,5 +1,5 @@
 import { formatAccuracy, WAVE_RANGES, type SignalState, type Wave } from "../../domain";
-import { h } from "../dom";
+import { button, h } from "../dom";
 import type { GameView, ViewApi } from "./view";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -41,6 +41,8 @@ export class SignalView implements GameView<SignalState> {
   #score!: HTMLElement;
   #bar!: HTMLElement;
   #threshold!: HTMLElement;
+  #submit!: HTMLButtonElement;
+  #waiting!: HTMLElement;
   #inputs = new Map<keyof Wave, { input: HTMLInputElement; value: HTMLElement }>();
   #local: Wave | null = null;
   #dirty: Partial<Wave> = {};
@@ -97,6 +99,14 @@ export class SignalView implements GameView<SignalState> {
       );
       this.#inputs.set(key, { input, value });
     }
+    this.#submit = button("submit", "Valider la synchronisation", "fa-solid fa-check", {
+      class: "nmg-primary nmg-signal__submit"
+    });
+    this.#submit.addEventListener("click", () => void this.api.act({ type: "submit" }));
+    this.#waiting = h("p", {
+      class: "nmg-signal__waiting",
+      text: "Signal synchronisé : en attente de validation"
+    });
     this.#root = h(
       "div",
       { class: "nmg-signal" },
@@ -114,7 +124,8 @@ export class SignalView implements GameView<SignalState> {
         this.#score,
         h("div", { class: "nmg-signal__bar", "aria-hidden": "true" }, this.#bar, this.#threshold)
       ),
-      sliders
+      sliders,
+      h("div", { class: "nmg-signal__validate" }, this.#waiting, this.#submit)
     );
     root.append(this.#root);
   }
@@ -187,7 +198,12 @@ export class SignalView implements GameView<SignalState> {
     this.#score.textContent = `${formatAccuracy(state.accuracy)} % / ${state.requiredAccuracyPct} %`;
     this.#bar.style.width = `${state.accuracy / 100}%`;
     this.#threshold.style.left = `${state.requiredAccuracyPct}%`;
-    this.#root.classList.toggle("is-synced", state.accuracy >= state.requiredAccuracyPct * 100);
+    const synced = state.accuracy >= state.requiredAccuracyPct * 100;
+    this.#root.classList.toggle("is-synced", synced);
+    // interactive = participant et partie en cours ; les autres ne voient que l'attente.
+    this.#submit.hidden = !synced || !interactive;
+    this.#submit.disabled = !interactive;
+    this.#waiting.hidden = !synced || interactive;
   }
 
   destroy(): void {

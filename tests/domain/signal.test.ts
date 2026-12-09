@@ -40,7 +40,7 @@ describe("Signal Sync", () => {
     expect(formatAccuracy(9500)).toBe("95,0");
   });
 
-  it("réussite immédiate au seuil exact, cible fixe", () => {
+  it("réglage jamais terminal ; validation acceptée seulement au seuil", () => {
     const target = { frequency: 30, amplitude: 40, phase: 90 };
     const state = {
       target,
@@ -54,13 +54,15 @@ describe("Signal Sync", () => {
       wave: { frequency: 32, amplitude: 41, phase: 90 }
     });
     expect(below.outcome).toBe("ongoing");
+    expect(applySignalAction(below.state, { type: "submit" }).rejected).toBe(true);
     // 5 degrés de phase = 110 ; 2 pas d'amplitude = 130 → 9760
     const at = applySignalAction(state, {
       type: "set-wave",
       wave: { frequency: 30, amplitude: 42, phase: 95 }
     });
-    expect(at.outcome).toBe("success");
+    expect(at.outcome).toBe("ongoing");
     expect(at.state.target).toEqual(target);
+    expect(applySignalAction(at.state, { type: "submit" }).outcome).toBe("success");
     expect(
       applySignalAction(state, {
         type: "set-wave",
@@ -93,6 +95,8 @@ describe("Signal Sync", () => {
   }
   it("seuil 100 % atteignable", () => {
     const s = generateSignal({ requiredAccuracyPct: 100 }, seeded(4));
-    expect(applySignalAction(s, { type: "set-wave", wave: s.target }).outcome).toBe("success");
+    const synced = applySignalAction(s, { type: "set-wave", wave: s.target });
+    expect(synced.outcome).toBe("ongoing");
+    expect(applySignalAction(synced.state, { type: "submit" }).outcome).toBe("success");
   });
 });

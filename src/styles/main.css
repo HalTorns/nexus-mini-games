@@ -888,8 +888,49 @@ button.nmg-fab.is-alert::before {
   filter: drop-shadow(0 0 3px var(--nmg-accent));
 }
 
+/* Synchronisé : la courbe brille et pulse très lentement en attendant la validation. */
 .nmg-signal.is-synced .nmg-signal__player {
   stroke: var(--nmg-success);
+  stroke-width: 3.5;
+  animation: nmg-signal-glow 3s ease-in-out infinite;
+}
+
+@keyframes nmg-signal-glow {
+  0%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px var(--nmg-success)) drop-shadow(0 0 10px var(--nmg-success));
+  }
+
+  50% {
+    opacity: 0.55;
+    filter: drop-shadow(0 0 1px var(--nmg-success));
+  }
+}
+
+.nmg-signal__validate {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.nmg-signal__validate:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.nmg-signal__validate > [hidden] {
+  display: none !important;
+}
+
+.nmg-signal__waiting {
+  margin: 0;
+  color: var(--nmg-success);
+  font-weight: 700;
+}
+
+.nexus-mini-games .window-content button.nmg-signal__submit {
+  flex: 0 0 auto;
+  width: auto;
 }
 
 .nmg-signal__legend {
@@ -1033,5 +1074,10 @@ button.nmg-fab.is-alert::before {
 
   button.nmg-fab.is-alert::before {
     animation: none;
+  }
+
+  .nmg-signal.is-synced .nmg-signal__player {
+    animation: none;
+    filter: drop-shadow(0 0 6px var(--nmg-success));
   }
 }
