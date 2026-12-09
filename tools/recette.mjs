@@ -13,6 +13,15 @@ const check = (name, ok, detail = "") => {
   console.log(`${ok ? "OK " : "KO "} ${name}${detail ? ` — ${detail}` : ""}`);
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Attente bornée d'une condition (évite les délais fixes sensibles à la charge de la machine).
+const until = async (fn, ms = 8000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await fn()) return true;
+    await wait(150);
+  }
+  return false;
+};
 
 const browser = await open();
 const gm = await login(browser, "Gamemaster");
@@ -238,10 +247,9 @@ check(
 check("Un seul message de chat", (await gm.evaluate(() => game.messages.size)) === chatBefore + 1);
 await shot(player, "06-resultat-joueur");
 await api(gm, (mod) => mod.service.run({ kind: "gm", command: "close" }));
-await wait(800);
 check(
   "Clôture : fenêtres fermées chez tous",
-  !(await Promise.all(all.map(sessionOpen))).some(Boolean)
+  await until(async () => !(await Promise.all(all.map(sessionOpen))).some(Boolean))
 );
 
 // --- Data Breach : alternance, undo, validation ------------------------------------------
@@ -296,10 +304,9 @@ await p2.evaluate((sel) => {
   el.dispatchEvent(new Event("input", { bubbles: true }));
   el.dispatchEvent(new Event("change", { bubbles: true }));
 }, input);
-await wait(800);
 check(
   "Signal : valeur finale du slider répliquée",
-  (await mirror(p1)).session.board.player.amplitude === 42
+  await until(async () => (await mirror(p1)).session.board.player.amplitude === 42)
 );
 await shot(p1, "08-signal-spectateur");
 // Réglage exact de la cible (les données de la courbe sont publiques, limite documentée).
@@ -323,16 +330,23 @@ await wait(500);
 await api(gm, (mod, cfg) => mod.service.run({ kind: "launch", config: cfg }), configs.timer);
 await p1.waitForSelector('#nmg-session [data-action="join"]');
 await p1.click('#nmg-session [data-action="join"]');
-await wait(5600);
-let t = (await mirror(p2)).session;
+const p1Id = await p1.evaluate(() => game.user.id);
+let t;
 check(
   "Chrono : tentative suivante après expiration",
-  t.status === "retrying" || (t.status === "running" && t.attempt === 2),
+  await until(async () => {
+    t = (await mirror(p2)).session;
+    return t.status === "retrying" || (t.status === "running" && t.attempt === 2);
+  }, 10000),
   `${t.status} ${t.attempt}`
 );
-await wait(2000);
-t = (await mirror(gm)).session;
-check("Chrono : tentative 2 démarrée, même participant", t.attempt === 2 && t.status === "running");
+check(
+  "Chrono : tentative 2 démarrée, même participant",
+  await until(async () => {
+    t = (await mirror(gm)).session;
+    return t.attempt === 2 && t.status === "running" && t.participantUserId === p1Id;
+  }, 6000)
+);
 await api(gm, (mod) => mod.service.run({ kind: "gm", command: "add-time" }));
 await wait(300);
 const remain =
@@ -369,7 +383,33 @@ await wait(500);
 const late = await login(browser, "Joueur1");
 await late.waitForSelector("#nmg-session", { timeout: 10000 }).catch(() => undefined);
 check("Joueur arrivé en cours d'invitation : fenêtre ouverte", await sessionOpen(late));
+
+// --- Relecture 0.1 : snapshot forgé par un joueur, clôture d'une partie en cours ---------
+await late.waitForSelector('#nmg-session [data-action="join"]');
+await late.click('#nmg-session [data-action="join"]');
+await until(async () => (await mirror(gm)).session?.status === "running");
+const forgedId = await p2.evaluate(() => {
+  const s = structuredClone(game.modules.get("nexus-mini-games").api.service.mirror.session);
+  Object.assign(s, { authorityUserId: game.user.id, status: "success", revision: s.revision + 99 });
+  game.socket.emit("module.nexus-mini-games", {
+    protocolVersion: 1,
+    message: { type: "snapshot", session: s }
+  });
+  return s.id;
+});
+await wait(800);
+check(
+  "Snapshot forgé par un joueur ignoré",
+  (await mirror(gm)).session.status === "running" &&
+    (await mirror(late)).session.status === "running" &&
+    (await mirror(late)).session.id === forgedId
+);
+const chatBeforeClose = await gm.evaluate(() => game.messages.size);
 await api(gm, (mod) => mod.service.run({ kind: "gm", command: "close" }));
+check(
+  "Clôture d'une partie en cours : un message « annulé »",
+  await until(async () => (await gm.evaluate(() => game.messages.size)) === chatBeforeClose + 1)
+);
 await wait(500);
 
 const ko = results.filter((r) => !r.ok);

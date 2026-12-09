@@ -26,7 +26,7 @@ export class LibraryApp extends DomApplication {
     id: "nmg-library",
     classes: ["nexus-mini-games", "nmg-library"],
     window: { title: "Mini-jeux", icon: "fa-solid fa-gamepad", resizable: true },
-    position: { width: 820, height: 520 }
+    position: { width: 900, height: 520 }
   };
 
   #list!: HTMLElement;

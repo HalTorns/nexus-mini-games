@@ -287,11 +287,10 @@ export class SessionService {
     const final = transition.ended ?? (transition.events.includes("final") ? after : null);
     if (final && !this.#posted.has(final.id)) {
       this.#posted.add(final.id);
-      try {
-        await postResult(final);
-      } catch (error) {
-        console.error(`${MODULE_ID} | message de résultat`, error);
-      }
+      // Hors file : un chat lent ne retarde pas les intentions suivantes (inscriptions).
+      void postResult(final).catch((error: unknown) =>
+        console.error(`${MODULE_ID} | message de résultat`, error)
+      );
     }
   }
 

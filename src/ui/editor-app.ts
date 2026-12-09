@@ -228,20 +228,23 @@ export class EditorApp extends DomApplication {
       (d as unknown as Record<string, string>)[name] = value;
     else if (name.startsWith("param.")) {
       (d.params as unknown as Record<string, number>)[name.slice(6)] = Number(value);
-      // Une modification manuelle indique « Personnalisé ».
-      d.difficulty = matchPreset(d.type, d.params) ?? "custom";
-      this.#setSelect("difficulty", d.difficulty);
+      this.#matchPreset();
     } else if (name === "durationSec" && d.timer.enabled) {
       d.timer = { enabled: true, durationSec: Number(value) };
-      if (
-        d.difficulty !== "custom" &&
-        d.timer.durationSec !== presetDuration(d.type, d.difficulty)
-      ) {
-        d.difficulty = "custom";
-        this.#setSelect("difficulty", d.difficulty);
-      }
+      this.#matchPreset();
     } else if (name === "maxAttempts") d.maxAttempts = Number(value);
     this.#refreshState();
+  }
+
+  /** Une modification manuelle (paramètres ou durée active) indique « Personnalisé ». */
+  #matchPreset(): void {
+    const d = this.#draft;
+    const preset = matchPreset(d.type, d.params);
+    d.difficulty =
+      preset && (!d.timer.enabled || d.timer.durationSec === presetDuration(d.type, preset))
+        ? preset
+        : "custom";
+    this.#setSelect("difficulty", d.difficulty);
   }
 
   async #onChange(target: HTMLElement): Promise<void> {

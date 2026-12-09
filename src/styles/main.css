@@ -235,7 +235,8 @@ button.nmg-fab.is-alert::before {
 .nmg-library .nmg-library__head,
 .nmg-library .nmg-library__row {
   display: grid;
-  grid-template-columns: minmax(9rem, 2fr) minmax(9rem, 1.6fr) 6rem 6rem 5.5rem auto;
+  /* Actions de largeur fixe : en-tête et lignes sont des grilles distinctes qui doivent s'aligner. */
+  grid-template-columns: minmax(7rem, 2fr) minmax(7rem, 1.6fr) 5.5rem 5rem 5rem 16.5rem;
   gap: 0.5rem;
   align-items: center;
   padding: 0.35rem 0.5rem;
