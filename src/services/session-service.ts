@@ -16,6 +16,7 @@ import {
   type Transition
 } from "../domain";
 import { postResult } from "../foundry/chat";
+import { N_, t, tr } from "../i18n";
 
 const CHANNEL = `module.${MODULE_ID}`;
 const TIMEOUT_MS = 8_000;
@@ -103,12 +104,12 @@ export class SessionService {
   /** Envoie une intention à l'autorité. Ne lève jamais : renvoie une réponse. */
   send(intent: Intent): Promise<Reply> {
     const authority = this.#authorityId();
-    if (!authority) return Promise.resolve({ ok: false, error: "Aucun MJ connecté." });
+    if (!authority) return Promise.resolve({ ok: false, error: N_("Aucun MJ connecté.") });
     const messageId = newId();
     if (authority === game.user?.id) return this.#enqueue(intent, authority, messageId);
     return new Promise((resolve) => {
       const timer = setTimeout(
-        () => finish({ ok: false, error: "Le MJ ne répond pas." }),
+        () => finish({ ok: false, error: N_("Le MJ ne répond pas.") }),
         TIMEOUT_MS
       );
       const finish = (reply: Reply) => {
@@ -124,7 +125,7 @@ export class SessionService {
   /** Commande d'intention sans attente de réponse visible (actions de jeu fréquentes). */
   async run(intent: Intent): Promise<boolean> {
     const reply = await this.send(intent);
-    if (!reply.ok && reply.error) ui.notifications?.warn(`Mini-jeux : ${reply.error}`);
+    if (!reply.ok && reply.error) ui.notifications?.warn(`${t("Mini-jeux")} : ${tr(reply.error)}`);
     return reply.ok;
   }
 
@@ -168,7 +169,12 @@ export class SessionService {
         if (!this.#isAuthority()) return;
         if (this.#limited(senderId)) {
           this.#emit(
-            { type: "reply", messageId: message.messageId, ok: false, error: "Trop de requêtes." },
+            {
+              type: "reply",
+              messageId: message.messageId,
+              ok: false,
+              error: N_("Trop de requêtes.")
+            },
             [senderId]
           );
           return;
@@ -215,7 +221,7 @@ export class SessionService {
     this.#queue = result.catch(() => undefined);
     return result.catch((error: unknown) => ({
       ok: false,
-      error: error instanceof Error ? error.message : "Erreur technique."
+      error: error instanceof Error ? error.message : N_("Erreur technique.")
     }));
   }
 
@@ -243,9 +249,9 @@ export class SessionService {
 
   async #handle(raw: Intent, senderId: string, messageId: string): Promise<Reply> {
     const sender = game.users?.get(senderId);
-    if (!sender?.active) return { ok: false, error: "Émetteur inconnu." };
+    if (!sender?.active) return { ok: false, error: N_("Émetteur inconnu.") };
     const key = `${senderId}:${messageId}`;
-    if (this.#seen.includes(key)) return { ok: false, error: "Requête déjà traitée." };
+    if (this.#seen.includes(key)) return { ok: false, error: N_("Requête déjà traitée.") };
     this.#seen.push(key);
     if (this.#seen.length > DEDUP_MAX) this.#seen.shift();
     let intent: Intent;
@@ -256,12 +262,12 @@ export class SessionService {
         ok: false,
         error:
           error instanceof ValidationError
-            ? `Requête invalide (${error.message}).`
-            : "Requête invalide."
+            ? `${N_("Requête invalide")} (${error.message}).`
+            : N_("Requête invalide.")
       };
     }
     if (intent.kind === "launch" && !this.#owned && !game.users?.activeGM?.isSelf)
-      return { ok: false, error: "Le MJ actif a changé : réessayez." };
+      return { ok: false, error: N_("Le MJ actif a changé : réessayez.") };
     const transition = applyIntent(
       this.#owned,
       intent,

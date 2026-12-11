@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 type Attrs = Record<string, string | number | boolean | undefined | null>;
 type Child = Node | string | null | undefined | false;
 
@@ -46,7 +47,8 @@ export function button(action: string, label: string, iconClass?: string, attrs:
 }
 
 export function notifyError(error: unknown) {
-  ui.notifications?.error(error instanceof Error ? error.message : String(error));
+  // Messages du domaine ou du MJ (en français) : traduits à l’affichage.
+  ui.notifications?.error(tr(error instanceof Error ? error.message : String(error)));
 }
 
 /** Clic en deux temps pour confirmer une suppression (comme Ship Command). */

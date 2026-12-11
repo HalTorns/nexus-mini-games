@@ -1,13 +1,32 @@
 {
   "id": "nexus-mini-games",
   "title": "Nexus Mini Games",
-  "description": "Mini-jeux immersifs et synchronisés, indépendants du système de jeu (Le Voile).",
-  "version": "0.1.0",
-  "authors": [{ "name": "HalTorns" }],
-  "compatibility": { "minimum": "14", "verified": "14", "maximum": "14" },
+  "description": "Mini-jeux de piratage synchronisés, indépendants du système de jeu. / Synchronized hacking mini-games, system-agnostic.",
+  "version": "0.2.0",
+  "authors": [
+    {
+      "name": "HalTorns"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "14"
+  },
   "esmodules": ["main.js"],
   "styles": ["main.css"],
-  "languages": [{ "lang": "fr", "name": "Français", "path": "lang/fr.json" }],
+  "languages": [
+    {
+      "lang": "fr",
+      "name": "Français",
+      "path": "lang/fr.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
   "socket": true,
   "url": "https://github.com/HalTorns/nexus-mini-games",
   "manifest": "https://github.com/HalTorns/nexus-mini-games/releases/latest/download/module.json",

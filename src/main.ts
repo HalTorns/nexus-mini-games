@@ -5,7 +5,17 @@ import { LibraryRepository } from "./foundry/library";
 import { PreviewDriver, type SessionDriver } from "./services/preview-driver";
 import { SessionService, type Mirror } from "./services/session-service";
 import { EditorApp } from "./ui/editor-app";
-import { mountFloatingButton, registerButtonPosition } from "./ui/floating-button";
+import { localizeChat } from "./foundry/chat";
+import { autoOpenMode, registerModuleSettings, terminalLabel } from "./foundry/settings";
+import { initLanguage, registerLanguageSetting, t } from "./i18n";
+import { registerFabSettings } from "./ui/fab-settings";
+import {
+  mountFloatingButton,
+  refreshFloatingButton,
+  registerButtonPosition,
+  resetFloatingButton
+} from "./ui/floating-button";
+import { forgetInvite, hideInvite, showInvite } from "./ui/invite";
 import { LibraryApp } from "./ui/library-app";
 import { notifyError } from "./ui/dom";
 import { SessionApp } from "./ui/session-app";
@@ -40,6 +50,7 @@ const show = (app: {
 
 function openSession(): void {
   if (!service.mirror.session) return;
+  hideInvite();
   sessionApp ??= new SessionApp(publicDriver, () => service.dismissLost());
   show(sessionApp);
 }
@@ -76,7 +87,7 @@ const api = {
     if (!isGM()) return;
     if (service.mirror.session && !service.mirror.lost)
       return void ui.notifications?.warn(
-        "Mini-jeux : prévisualisation indisponible pendant une session publique."
+        t("Mini-jeux : prévisualisation indisponible pendant une session publique.")
       );
     closePreview();
     try {
@@ -111,14 +122,19 @@ function onMirror(mirror: Mirror, previous: Mirror): void {
       played.add(s.id);
       playResult(s.status === "success" ? "success" : "failed");
     }
-    // Ouverture automatique chez tous (aucune contrainte de scène).
-    if (!sessionApp?.rendered) openSession();
-    else {
+    // Ouverture automatique chez tous (aucune contrainte de scène), ou invitation (réglage M2).
+    if (!sessionApp?.rendered) {
+      if (isGM() || autoOpenMode() === "open") openSession();
+      else showInvite(s.id, `${terminalLabel(s.config)} · ${s.config.name}`, openSession);
+    } else {
       sessionApp.refresh();
       if (previous.session?.id !== s.id) sessionApp.bringToFront();
     }
     if (!mirror.lost && isGM()) closePreview();
-  } else if (sessionApp?.rendered) void sessionApp.forceClose();
+  } else {
+    forgetInvite();
+    if (sessionApp?.rendered) void sessionApp.forceClose();
+  }
   updateButton?.(!!s && !mirror.lost);
   libraryApp?.refresh();
 }
@@ -131,13 +147,18 @@ class LibraryMenu extends foundry.applications.api.ApplicationV2 {
   }
 }
 
+Hooks.once("i18nInit", initLanguage);
+
 Hooks.once("init", () => {
+  registerLanguageSetting();
+  registerFabSettings(refreshFloatingButton, resetFloatingButton);
+  registerModuleSettings();
   library.register();
   registerButtonPosition();
   game.settings?.registerMenu(MODULE_ID, "library", {
-    name: "Mini-jeux",
-    label: "Ouvrir la bibliothèque",
-    hint: "Menu Mini-jeux du MJ (aussi accessible par le bouton flottant).",
+    name: t("Mini-jeux"),
+    label: t("Ouvrir la bibliothèque"),
+    hint: t("Menu Mini-jeux du MJ (aussi accessible par le bouton flottant)."),
     icon: "fa-solid fa-gamepad",
     type: LibraryMenu as never,
     restricted: true
@@ -151,6 +172,9 @@ Hooks.once("ready", () => {
     libraryApp?.refresh();
   });
   if (isGM()) updateButton = mountFloatingButton(() => api.openLibrary());
+  Hooks.on("renderChatMessageHTML", (message: ChatMessage.Implementation, html: HTMLElement) =>
+    localizeChat(message, html)
+  );
   Hooks.on("userConnected", (user: User, connected: boolean) => {
     if (user.id) service.onUserConnected(user.id, connected);
   });

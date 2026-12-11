@@ -1,6 +1,7 @@
 import { DIRECTIONS, type CircuitState } from "../../domain";
 import { h } from "../dom";
 import type { GameView, ViewApi } from "./view";
+import { t } from "../../i18n";
 
 const SVG = "http://www.w3.org/2000/svg";
 const CELL = 60;
@@ -43,7 +44,7 @@ export class CircuitView implements GameView<CircuitState> {
     this.#root = h("div", { class: "nmg-circuit" });
     this.#counter = h("p", { class: "nmg-circuit__counter", role: "status" });
     this.#svg = svg("svg", { class: "nmg-circuit__grid", role: "group" }) as SVGSVGElement;
-    this.#svg.setAttribute("aria-label", "Grille du circuit");
+    this.#svg.setAttribute("aria-label", t("Grille du circuit"));
     this.#root.append(this.#counter, this.#svg);
     root.append(this.#root);
   }
@@ -115,12 +116,12 @@ export class CircuitView implements GameView<CircuitState> {
       this.#tiles.push({ group, spinner, angle: tile.rotation * 90, rotation: tile.rotation });
       spinner.style.transform = `rotate(${tile.rotation * 90}deg)`;
     });
-    for (const t of state.terminals) {
-      const [dx, dy] = SEGMENT[t.outwardPort]!;
-      const cx = t.col * CELL + CELL / 2 + dx * 1.55;
-      const cy = t.row * CELL + CELL / 2 + dy * 1.55;
+    for (const term of state.terminals) {
+      const [dx, dy] = SEGMENT[term.outwardPort]!;
+      const cx = term.col * CELL + CELL / 2 + dx * 1.55;
+      const cy = term.row * CELL + CELL / 2 + dy * 1.55;
       const g = svg("g", {
-        class: `nmg-terminal nmg-terminal--${t.kind}`,
+        class: `nmg-terminal nmg-terminal--${term.kind}`,
         transform: `translate(${cx} ${cy})`
       }) as SVGGElement;
       g.append(
@@ -132,12 +133,12 @@ export class CircuitView implements GameView<CircuitState> {
         "text-anchor": "middle",
         "dominant-baseline": "central"
       });
-      label.textContent = t.kind === "source" ? "⚡" : "◎";
+      label.textContent = term.kind === "source" ? "⚡" : "◎";
       g.append(label);
       const title = svg("title");
-      title.textContent = t.kind === "source" ? "Source" : "Destination";
+      title.textContent = term.kind === "source" ? t("Source") : t("Destination");
       g.append(title);
-      this.#terminals.set(t.id, g);
+      this.#terminals.set(term.id, g);
       this.#svg.append(g);
     }
   }
@@ -175,20 +176,23 @@ export class CircuitView implements GameView<CircuitState> {
       els.group.setAttribute("aria-disabled", String(!enabled));
       els.group.setAttribute(
         "aria-label",
-        `Case ${Math.floor(i / state.cols) + 1}-${(i % state.cols) + 1}${tile.locked ? ", verrouillée" : ""}${powered.has(i) ? ", alimentée" : ""}`
+        `${t("Case {row}-{col}", { row: Math.floor(i / state.cols) + 1, col: (i % state.cols) + 1 })}${tile.locked ? t(", verrouillée") : ""}${powered.has(i) ? t(", alimentée") : ""}`
       );
     });
     const done = new Set(state.poweredDestinationIds);
-    for (const t of state.terminals) {
-      const g = this.#terminals.get(t.id);
+    for (const term of state.terminals) {
+      const g = this.#terminals.get(term.id);
       if (!g) continue;
-      const on = t.kind === "source" ? true : done.has(t.id);
+      const on = term.kind === "source" ? true : done.has(term.id);
       g.classList.toggle("is-powered", on);
       const label = g.querySelector("text");
-      if (label && t.kind === "destination") label.textContent = on ? "✓" : "◎";
+      if (label && term.kind === "destination") label.textContent = on ? "✓" : "◎";
     }
-    const total = state.terminals.filter((t) => t.kind === "destination").length;
-    this.#counter.textContent = `Destinations alimentées : ${done.size}/${total}`;
+    const total = state.terminals.filter((term) => term.kind === "destination").length;
+    this.#counter.textContent = t("Destinations alimentées : {done}/{total}", {
+      done: done.size,
+      total
+    });
     this.#root.classList.toggle("is-interactive", interactive);
   }
 

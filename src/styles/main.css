@@ -165,8 +165,8 @@ button.nmg-fab {
 }
 
 button.nmg-fab img {
-  width: 52px;
-  height: 52px;
+  width: 81%;
+  height: 81%;
   object-fit: contain;
   pointer-events: none;
 }
@@ -1080,4 +1080,34 @@ button.nmg-fab.is-alert::before {
     animation: none;
     filter: drop-shadow(0 0 6px var(--nmg-success));
   }
+}
+
+/* Réglage « Ouverture chez les joueurs » : notification avec un bouton. */
+.nmg-toast {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 100;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  transform: translateX(-50%);
+  border: 1px solid var(--nmg-accent, #70ddff);
+  border-radius: 6px;
+  background: var(--nmg-panel, #0b1220);
+  color: var(--nmg-text, #e6f1ff);
+  box-shadow: 0 4px 14px #0009;
+}
+
+.nmg-toast button {
+  width: auto;
+  min-height: 0;
+  padding: 0.2rem 0.7rem;
+}
+
+.nmg-toast .nmg-toast__close {
+  padding: 0.2rem 0.4rem;
+  border: none;
+  background: transparent;
 }

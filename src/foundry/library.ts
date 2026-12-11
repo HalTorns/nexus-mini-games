@@ -5,6 +5,7 @@ import {
   type GameConfig,
   type LibraryData
 } from "../domain";
+import { N_ } from "../i18n";
 
 const SETTING = "library";
 
@@ -51,7 +52,7 @@ export class LibraryRepository {
   }
 
   async #write(change: (games: GameConfig[]) => GameConfig[]): Promise<void> {
-    if (!game.user?.isGM) throw new Error("Réservé au MJ.");
+    if (!game.user?.isGM) throw new Error(N_("Réservé au MJ."));
     const { library, invalid } = this.#read();
     const games = change(structuredClone(library.games));
     await game.settings?.set(MODULE_ID, SETTING, {

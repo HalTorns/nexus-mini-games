@@ -114,11 +114,15 @@ export function matchPreset(type: GameType, params: object): PresetDifficulty | 
   return null;
 }
 
-export function newConfig(id: string, type: GameType = "circuit-routing"): GameConfig {
+export function newConfig(
+  id: string,
+  type: GameType = "circuit-routing",
+  name = "Nouveau mini-jeu"
+): GameConfig {
   return {
     id,
     schemaVersion: 1,
-    name: "Nouveau mini-jeu",
+    name,
     terminalName: "",
     difficulty: "normal",
     timer: { enabled: false },
@@ -244,9 +248,9 @@ export function parseLibrary(raw: unknown): { library: LibraryData; invalid: unk
   return { library: { schemaVersion: 1, games }, invalid };
 }
 
-export function duplicateConfig(config: GameConfig, id: string): GameConfig {
+export function duplicateConfig(config: GameConfig, id: string, suffix = "(copie)"): GameConfig {
   const copy = structuredClone(config);
   copy.id = id;
-  copy.name = `${config.name} (copie)`.slice(0, LIMITS.nameLength);
+  copy.name = `${config.name} ${suffix}`.slice(0, LIMITS.nameLength);
   return copy;
 }

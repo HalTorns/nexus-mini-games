@@ -4,7 +4,6 @@ import {
   MODULE_ID,
   remainingMs,
   STATUS_LABELS,
-  terminalName,
   TYPE_ICONS,
   TYPE_LABELS,
   type BreachState,
@@ -23,6 +22,8 @@ import { BreachView } from "./views/breach-view";
 import { CircuitView } from "./views/circuit-view";
 import { SignalView } from "./views/signal-view";
 import type { GameView } from "./views/view";
+import { terminalLabel } from "../foundry/settings";
+import { t } from "../i18n";
 
 const formatClock = (ms: number) => {
   const total = Math.ceil(ms / 1000);
@@ -90,8 +91,8 @@ export class SessionApp extends DomApplication {
 
   override get title(): string {
     const s = this.session;
-    const name = s ? `${terminalName(s.config)} · ${s.config.name}` : "Mini-jeu";
-    return this.driver.preview ? `Prévisualisation · ${name}` : name;
+    const name = s ? `${terminalLabel(s.config)} · ${s.config.name}` : t("Mini-jeu");
+    return this.driver.preview ? `${t("Prévisualisation")} · ${name}` : name;
   }
 
   /** Fermeture autorisée par la clôture MJ, l'autorité perdue ou la prévisualisation. */
@@ -122,11 +123,11 @@ export class SessionApp extends DomApplication {
         )
       };
     };
-    const terminal = field("Terminal");
-    const name = field("Défi");
-    const participant = field("Participant");
-    const attempt = field("Tentative");
-    const status = field("Statut");
+    const terminal = field(t("Terminal"));
+    const name = field(t("Défi"));
+    const participant = field(t("Participant"));
+    const attempt = field(t("Tentative"));
+    const status = field(t("Statut"));
     const clock = h("div", { class: "nmg-clock", role: "timer", "aria-live": "off" });
     const role = h("p", { class: "nmg-role" });
     const invite = h("section", { class: "nmg-invite" });
@@ -182,15 +183,15 @@ export class SessionApp extends DomApplication {
     gm.replaceChildren();
     this.#gmButtons = [];
     if (this.driver.preview) {
-      const again = button("preview-new", "Nouveau défi", "fa-solid fa-shuffle");
+      const again = button("preview-new", t("Nouveau défi"), "fa-solid fa-shuffle");
       again.addEventListener(
         "click",
         () => void this.driver.run({ kind: "gm", command: "relaunch", sessionId: this.session?.id })
       );
-      const close = button("preview-close", "Fermer", "fa-solid fa-xmark");
+      const close = button("preview-close", t("Fermer"), "fa-solid fa-xmark");
       close.addEventListener("click", () => void this.forceClose());
       gm.append(
-        h("span", { class: "nmg-gm__label", text: "Prévisualisation locale" }),
+        h("span", { class: "nmg-gm__label", text: t("Prévisualisation locale") }),
         again,
         close
       );
@@ -199,42 +200,42 @@ export class SessionApp extends DomApplication {
     if (!game.user?.isGM) return;
     const step = 10;
     this.#gmButtons = [
-      { command: "pause", label: "Pause", icon: "fa-solid fa-pause" },
-      { command: "resume", label: "Reprendre", icon: "fa-solid fa-play" },
+      { command: "pause", label: t("Pause"), icon: "fa-solid fa-pause" },
+      { command: "resume", label: t("Reprendre"), icon: "fa-solid fa-play" },
       { command: "remove-time", label: `−${step} s`, icon: "fa-solid fa-minus" },
       { command: "add-time", label: `+${step} s`, icon: "fa-solid fa-plus" },
       {
         command: "force-success",
-        label: "Forcer réussite",
+        label: t("Forcer réussite"),
         icon: "fa-solid fa-circle-check",
-        confirm: "Confirmer la réussite"
+        confirm: t("Confirmer la réussite")
       },
       {
         command: "force-failure",
-        label: "Forcer échec",
+        label: t("Forcer échec"),
         icon: "fa-solid fa-circle-xmark",
-        confirm: "Confirmer l'échec"
+        confirm: t("Confirmer l'échec")
       },
       {
         command: "cancel",
-        label: "Annuler",
+        label: t("Annuler"),
         icon: "fa-solid fa-ban",
-        confirm: "Confirmer l'annulation"
+        confirm: t("Confirmer l'annulation")
       },
       {
         command: "relaunch",
-        label: "Relancer",
+        label: t("Relancer"),
         icon: "fa-solid fa-rotate",
-        confirm: "Confirmer la relance"
+        confirm: t("Confirmer la relance")
       },
-      { command: "close", label: "Clore la session", icon: "fa-solid fa-door-closed" }
+      { command: "close", label: t("Clore la session"), icon: "fa-solid fa-door-closed" }
     ];
     for (const b of this.#gmButtons) {
       b.el = button(b.command, b.label, b.icon, { "aria-label": b.label });
       b.el.addEventListener("click", (event) => {
         const target = event.currentTarget as HTMLButtonElement;
         const confirm =
-          b.command === "close" && !this.#terminal() ? "Annuler et fermer ?" : b.confirm;
+          b.command === "close" && !this.#terminal() ? t("Annuler et fermer ?") : b.confirm;
         if (confirm && !confirmTwice(target, confirm)) return;
         void this.driver.run({ kind: "gm", command: b.command, sessionId: this.session?.id });
       });
@@ -283,36 +284,36 @@ export class SessionApp extends DomApplication {
     const els = this.#els;
     if (!s) return;
     const c = s.config;
-    els.terminal.textContent = terminalName(c);
+    els.terminal.textContent = terminalLabel(c);
     els.name.textContent = c.name;
     els.participant.textContent = s.participantUserId ? userName(s.participantUserId) : "—";
     els.attempt.textContent = s.attempt ? `${s.attempt}/${c.maxAttempts}` : `0/${c.maxAttempts}`;
-    els.status.textContent = STATUS_LABELS[s.status];
+    els.status.textContent = t(STATUS_LABELS[s.status]);
     els.status.dataset.status = s.status;
     const titleEl = root.querySelector(".window-title");
     if (titleEl) titleEl.textContent = this.title;
 
     const participant = this.#isParticipant(s);
     els.role.textContent = this.driver.preview
-      ? "Prévisualisation : vous seul voyez ce défi."
+      ? t("Prévisualisation : vous seul voyez ce défi.")
       : participant
-        ? "Vous participez"
+        ? t("Vous participez")
         : s.status === "inviting"
-          ? "Invitation ouverte"
-          : "Spectateur";
+          ? t("Invitation ouverte")
+          : t("Spectateur");
     els.role.dataset.role = participant ? "participant" : "spectator";
 
     // Autorité perdue : fenêtre récupérable.
     els.lost.hidden = !mirror.lost;
     if (mirror.lost && !els.lost.childElementCount) {
-      const close = button("lost-close", "Fermer", "fa-solid fa-xmark");
+      const close = button("lost-close", t("Fermer"), "fa-solid fa-xmark");
       close.addEventListener("click", () => {
         this.onDismiss();
         void this.forceClose();
       });
       els.lost.append(
         icon("fa-solid fa-plug-circle-xmark"),
-        h("p", { text: "Liaison avec le MJ perdue : la session est interrompue." }),
+        h("p", { text: t("Liaison avec le MJ perdue : la session est interrompue.") }),
         close
       );
     } else if (!mirror.lost) els.lost.replaceChildren();
@@ -330,7 +331,7 @@ export class SessionApp extends DomApplication {
       const interactive = participant && s.status === "running" && !mirror.lost;
       this.#view?.update(s.board as CircuitState & BreachState & SignalState, interactive);
       els.overlay.hidden = !(s.status === "paused" || s.status === "retrying");
-      els.overlay.textContent = s.status === "paused" ? "Pause" : "Tentative suivante…";
+      els.overlay.textContent = s.status === "paused" ? t("Pause") : t("Tentative suivante…");
     }
 
     // Résultat
@@ -363,7 +364,7 @@ export class SessionApp extends DomApplication {
 
   #renderInvite(s: Session): void {
     const c = s.config;
-    const join = button("join", "Participer", "fa-solid fa-right-to-bracket", {
+    const join = button("join", t("Participer"), "fa-solid fa-right-to-bracket", {
       class: "nmg-primary"
     });
     join.addEventListener("click", async () => {
@@ -372,29 +373,29 @@ export class SessionApp extends DomApplication {
       if (!ok) join.disabled = false;
     });
     const rows: [string, string][] = [
-      ["Type", TYPE_LABELS[c.type]],
-      ["Difficulté", DIFFICULTY_LABELS[c.difficulty]],
-      ["Durée", c.timer.enabled ? `${c.timer.durationSec} s` : "Sans limite"],
-      ["Tentatives", String(c.maxAttempts)]
+      [t("Type"), t(TYPE_LABELS[c.type])],
+      [t("Difficulté"), t(DIFFICULTY_LABELS[c.difficulty])],
+      [t("Durée"), c.timer.enabled ? `${c.timer.durationSec} s` : t("Sans limite")],
+      [t("Tentatives"), String(c.maxAttempts)]
     ];
     this.#els.invite.replaceChildren(
       illustration(c.type),
       h("h2", { text: c.name }),
-      h("p", { class: "nmg-muted", text: terminalName(c) }),
+      h("p", { class: "nmg-muted", text: terminalLabel(c) }),
       h(
         "dl",
         { class: "nmg-invite__facts" },
         ...rows.flatMap(([k, v]) => [h("dt", { text: k }), h("dd", { text: v })])
       ),
       game.user?.isGM
-        ? h("p", { class: "nmg-muted", text: "En attente de l'inscription d'un joueur…" })
+        ? h("p", { class: "nmg-muted", text: t("En attente de l'inscription d'un joueur…") })
         : h(
             "div",
             { class: "nmg-invite__actions" },
             join,
             h("p", {
               class: "nmg-muted",
-              text: "Premier inscrit, premier participant. Le défi démarre immédiatement."
+              text: t("Premier inscrit, premier participant. Le défi démarre immédiatement.")
             })
           )
     );
@@ -402,14 +403,14 @@ export class SessionApp extends DomApplication {
 
   #renderResult(s: Session): void {
     const r = s.result!;
-    const label = { success: "Réussite", failed: "Échec", cancelled: "Annulé" }[r.status];
+    const label = { success: t("Réussite"), failed: t("Échec"), cancelled: t("Annulé") }[r.status];
     const extra =
       r.reason === "gm" && r.status !== "cancelled"
-        ? " (décision du MJ)"
+        ? t(" (décision du MJ)")
         : r.reason === "disconnect"
-          ? " (participant déconnecté)"
+          ? t(" (participant déconnecté)")
           : r.reason === "timeout"
-            ? " (temps écoulé)"
+            ? t(" (temps écoulé)")
             : "";
     this.#els.result.dataset.status = r.status;
     const parts: (HTMLElement | null)[] = [
@@ -422,16 +423,16 @@ export class SessionApp extends DomApplication {
       h("p", { class: "nmg-result__message", text: resultMessage(s) }),
       h("p", {
         class: "nmg-muted",
-        text: `${userName(s.participantUserId)} · tentatives ${r.attemptsUsed}/${s.config.maxAttempts}`
+        text: `${userName(s.participantUserId)} · ${t("tentatives {used}/{max}", { used: r.attemptsUsed, max: s.config.maxAttempts })}`
       }),
       r.optionalObjectives.length
         ? h("p", {
             class: "nmg-result__extra",
-            text: `Objectifs secondaires : ${r.optionalObjectives.join(", ")}`
+            text: t("Objectifs secondaires : {list}", { list: r.optionalObjectives.join(", ") })
           })
         : null,
       !game.user?.isGM && !this.driver.preview
-        ? h("p", { class: "nmg-muted", text: "Le MJ fermera la session." })
+        ? h("p", { class: "nmg-muted", text: t("Le MJ fermera la session.") })
         : null
     ];
     this.#els.result.replaceChildren(...parts.filter((p): p is HTMLElement => p !== null));

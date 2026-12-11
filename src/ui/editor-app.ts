@@ -1,6 +1,4 @@
 import {
-  DEFAULT_FAILURE_MESSAGE,
-  DEFAULT_SUCCESS_MESSAGE,
   DEFAULT_TERMINALS,
   DIFFICULTIES,
   DIFFICULTY_LABELS,
@@ -22,6 +20,19 @@ import type { LibraryRepository } from "../foundry/library";
 import { cryptoRandom } from "../services/session-service";
 import { DomApplication } from "./dom-application";
 import { button, h, notifyError } from "./dom";
+import { defaultFailureMessage, defaultSuccessMessage } from "../foundry/settings";
+import { t } from "../i18n";
+
+/** Erreurs de validation du domaine (en français) : traduites à l'affichage. */
+function errorText(error: string): string {
+  const attempts = /^Entre (\d+) et (\d+) tentatives\.$/.exec(error);
+  if (attempts)
+    return t("Entre {min} et {max} tentatives.", { min: attempts[1]!, max: attempts[2]! });
+  const duration = /^Durée entre (\d+) et (\d+) secondes\.$/.exec(error);
+  if (duration)
+    return t("Durée entre {min} et {max} secondes.", { min: duration[1]!, max: duration[2]! });
+  return t(error);
+}
 
 type ParamField = { key: string; label: string; min: number; max: number };
 
@@ -67,7 +78,9 @@ export class EditorApp extends DomApplication {
     config: GameConfig | null
   ) {
     super({ id: `nmg-editor-${config?.id ?? "new"}-${foundry.utils.randomID(4)}` } as never);
-    this.#draft = config ? structuredClone(config) : newConfig(foundry.utils.randomID());
+    this.#draft = config
+      ? structuredClone(config)
+      : newConfig(foundry.utils.randomID(), "circuit-routing", t("Nouveau mini-jeu"));
     this.#base = this.#draft.difficulty === "custom" ? "normal" : this.#draft.difficulty;
   }
 
@@ -76,7 +89,9 @@ export class EditorApp extends DomApplication {
   }
 
   override get title(): string {
-    return this.repo.get(this.#draft.id) ? `Modifier : ${this.#draft.name}` : "Nouveau mini-jeu";
+    return this.repo.get(this.#draft.id)
+      ? t("Modifier : {name}", { name: this.#draft.name })
+      : t("Nouveau mini-jeu");
   }
 
   protected build(content: HTMLElement): void {
@@ -95,9 +110,9 @@ export class EditorApp extends DomApplication {
         h("input", { type: "text", name, value, placeholder, maxlength: max })
       );
     const area = (name: string, label: string, value: string, placeholder: string) => {
-      const t = h("textarea", { name, placeholder, maxlength: LIMITS.messageLength, rows: 2 });
-      t.value = value;
-      return h("label", { class: "nmg-field" }, h("span", { text: label }), t);
+      const box = h("textarea", { name, placeholder, maxlength: LIMITS.messageLength, rows: 2 });
+      box.value = value;
+      return h("label", { class: "nmg-field" }, h("span", { text: label }), box);
     };
     const select = (name: string, label: string, options: [string, string][], value: string) => {
       const s = h("select", { name });
@@ -115,41 +130,45 @@ export class EditorApp extends DomApplication {
 
     this.#params = h("fieldset", { class: "nmg-params" });
     this.#errors = h("ul", { class: "nmg-errors", role: "alert" });
-    this.#restore = button("restore", "Restaurer le préréglage", "fa-solid fa-arrow-rotate-left");
+    this.#restore = button(
+      "restore",
+      t("Restaurer le préréglage"),
+      "fa-solid fa-arrow-rotate-left"
+    );
     this.#restore.addEventListener("click", () => this.#applyPreset(this.#base));
     const timer = h("input", { type: "checkbox", name: "timerEnabled", checked: d.timer.enabled });
     this.#duration = number(
       "durationSec",
-      "Durée (secondes)",
+      t("Durée (secondes)"),
       d.timer.enabled ? d.timer.durationSec : presetDuration(d.type, this.#base),
       LIMITS.durationSec[0],
       LIMITS.durationSec[1]
     );
-    const save = button("save", "Enregistrer", "fa-solid fa-floppy-disk", {
+    const save = button("save", t("Enregistrer"), "fa-solid fa-floppy-disk", {
       class: "nmg-primary",
       type: "submit"
     });
-    const cancel = button("cancel", "Annuler", "fa-solid fa-xmark");
+    const cancel = button("cancel", t("Annuler"), "fa-solid fa-xmark");
     cancel.addEventListener("click", () => void this.close());
 
     this.#form = h(
       "form",
       { class: "nmg-shell nmg-form", autocomplete: "off" },
-      text("name", "Nom *", d.name),
+      text("name", `${t("Nom")} *`, d.name),
       select(
         "type",
-        "Type",
-        GAME_TYPES.map((t) => [t, TYPE_LABELS[t]]),
+        t("Type"),
+        GAME_TYPES.map((ty) => [ty, t(TYPE_LABELS[ty])]),
         d.type
       ),
-      text("terminalName", "Nom du terminal", d.terminalName, DEFAULT_TERMINALS[d.type]),
+      text("terminalName", t("Nom du terminal"), d.terminalName, t(DEFAULT_TERMINALS[d.type])),
       h(
         "div",
         { class: "nmg-form__row" },
         select(
           "difficulty",
-          "Difficulté",
-          DIFFICULTIES.map((x) => [x, DIFFICULTY_LABELS[x]]),
+          t("Difficulté"),
+          DIFFICULTIES.map((x) => [x, t(DIFFICULTY_LABELS[x])]),
           d.difficulty
         ),
         this.#restore
@@ -161,14 +180,20 @@ export class EditorApp extends DomApplication {
           "label",
           { class: "nmg-field nmg-field--check" },
           timer,
-          h("span", { text: "Chronomètre" })
+          h("span", { text: t("Chronomètre") })
         ),
         this.#duration,
-        number("maxAttempts", "Tentatives", d.maxAttempts, LIMITS.attempts[0], LIMITS.attempts[1])
+        number(
+          "maxAttempts",
+          t("Tentatives"),
+          d.maxAttempts,
+          LIMITS.attempts[0],
+          LIMITS.attempts[1]
+        )
       ),
-      area("successMessage", "Message de réussite", d.successMessage, DEFAULT_SUCCESS_MESSAGE),
-      area("failureMessage", "Message d'échec", d.failureMessage, DEFAULT_FAILURE_MESSAGE),
-      h("h3", { text: "Paramètres avancés" }),
+      area("successMessage", t("Message de réussite"), d.successMessage, defaultSuccessMessage()),
+      area("failureMessage", t("Message d'échec"), d.failureMessage, defaultFailureMessage()),
+      h("h3", { text: t("Paramètres avancés") }),
       this.#params,
       this.#errors,
       h("div", { class: "nmg-toolbar nmg-toolbar--end" }, cancel, save)
@@ -195,7 +220,7 @@ export class EditorApp extends DomApplication {
         h(
           "label",
           { class: "nmg-field nmg-field--number" },
-          h("span", { text: `${f.label} (${f.min}–${f.max})` }),
+          h("span", { text: `${t(f.label)} (${f.min}–${f.max})` }),
           h("input", {
             type: "number",
             name: `param.${f.key}`,
@@ -267,8 +292,10 @@ export class EditorApp extends DomApplication {
       if (type === d.type) return;
       if (d.difficulty === "custom") {
         const ok = await foundry.applications.api.DialogV2.confirm({
-          window: { title: "Changer de type" },
-          content: "<p>Les paramètres avancés personnalisés seront réinitialisés. Continuer ?</p>",
+          window: { title: t("Changer de type") },
+          content: t(
+            "<p>Les paramètres avancés personnalisés seront réinitialisés. Continuer ?</p>"
+          ),
           rejectClose: false
         } as never);
         if (!ok) return this.#setSelect("type", d.type);
@@ -278,7 +305,7 @@ export class EditorApp extends DomApplication {
       d.difficulty = this.#base;
       this.#setSelect("difficulty", d.difficulty);
       const terminal = this.#form.elements.namedItem("terminalName") as HTMLInputElement;
-      terminal.placeholder = DEFAULT_TERMINALS[type];
+      terminal.placeholder = t(DEFAULT_TERMINALS[type]);
       this.#renderParams();
     }
     this.#refreshState();
@@ -310,10 +337,10 @@ export class EditorApp extends DomApplication {
     this.#restore.textContent = "";
     this.#restore.append(
       h("i", { class: "fa-solid fa-arrow-rotate-left", "aria-hidden": "true" }),
-      `Restaurer : ${DIFFICULTY_LABELS[this.#base]}`
+      t("Restaurer : {difficulty}", { difficulty: t(DIFFICULTY_LABELS[this.#base]) })
     );
     const errors = validateConfig(d);
-    this.#errors.replaceChildren(...errors.map((e) => h("li", { text: e })));
+    this.#errors.replaceChildren(...errors.map((e) => h("li", { text: errorText(e) })));
     const save = this.#form.querySelector<HTMLButtonElement>('[data-action="save"]');
     if (save) save.disabled = errors.length > 0;
   }
@@ -326,13 +353,15 @@ export class EditorApp extends DomApplication {
       engineFor(this.#draft.type).generate(this.#draft.params, cryptoRandom);
     } catch (error) {
       this.#errors.replaceChildren(
-        h("li", { text: error instanceof Error ? error.message : "Paramètres irréalisables." })
+        h("li", {
+          text: error instanceof Error ? t(error.message) : t("Paramètres irréalisables.")
+        })
       );
       return;
     }
     try {
       await this.repo.save(this.#draft);
-      ui.notifications?.info(`Mini-jeu « ${this.#draft.name} » enregistré.`);
+      ui.notifications?.info(t("Mini-jeu « {name} » enregistré.", { name: this.#draft.name }));
       await this.close();
     } catch (error) {
       notifyError(error);
